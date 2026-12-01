@@ -1,0 +1,197 @@
+====================================================================================================
+ GenerateDatabaseCertificate.ps1  -  USER MANUAL
+====================================================================================================
+ Agantra Inovatif Enterprise PKI - TLS and login certificates for databases     Version 7.10.2     2026-12-01
+ Author : Nicko Satria Utama, Agantra Inovatif OU (NextMantra)  <nicko@nextmantra.com>
+
+ READ THIS FIRST
+----------------------------------------------------------------------------------------------------
+ What it is   : A script. It makes the server and client certificates a database needs for TLS and for
+                certificate login, and packs them with the CA chain in ONE password-protected zip.
+ Who reads it : Developers and project teams that need database certificates from the private PKI.
+ You need     : The PKI from pki_setup.ps1 (classic, non-FIPS, RSA), PowerShell 7, OpenSSL 3 or 4, 7-Zip.
+ Start with   : Section 2 (first run), then the README.txt inside the zip you get.
+ Only generates: it installs nothing and never connects to a database. Another project takes the zip.
+----------------------------------------------------------------------------------------------------
+ Related manuals:
+   GenerateLeafCertificate-MANUAL.txt   general leaf certificates
+   pki_setup-MANUAL.txt                 build the PKI first
+   PkiProfiles-MANUAL.txt               the <name>_pki.cnf profile (agantra, raksaka)
+   Install-DevEnvironment-MANUAL.txt    installs 7-Zip and OpenSSL on a development laptop
+ Help in the terminal:   .\GenerateDatabaseCertificate.ps1 -Help
+
+ CONTENTS
+    1  Decisions built into the script        4  What the zip holds
+    2  First run, step by step                5  Limits you must know
+    3  How a certificate becomes a login      6  Options (the same text as -Help)
+                                              7  What was tested, what was not
+
+====================================================================================================
+ 1  DECISIONS BUILT INTO THE SCRIPT
+====================================================================================================
+ - RSA only. 3072, 4096 or 8192 bits (default 3072). SHA-256 or stronger. ECDSA, EdDSA and PQC are refused.
+ - Key usage digitalSignature + keyEncipherment (critical). Server: EKU serverAuth. Client: EKU clientAuth.
+   Cluster node: both.
+ - Signed by the Q1 OV or the Q1 EV intermediate of the chosen PKI (-Pki agantra is the default, or raksaka).
+   OV: at least 5 years (1826 days), default 5 years. EV: at most 390 days, default 390.
+ - Server CN: localhost unless -Hostname says otherwise. Every certificate carries the development SAN set.
+ - Client CN = the database user. Default user: postgres, root (MySQL, MariaDB), admin (MongoDB),
+   default (Redis), sa (SQL Server), system (Oracle), admin (generic).
+ - Subject fields other than CN: your parameter, then the profile cnf, then the issuing CA certificate.
+   The OU of a CA names the CA's role and is NOT copied to a leaf.
+ - Only the databases listed in the help are accepted. Anything else: use -Database generic -Label <name>.
+
+====================================================================================================
+ 2  FIRST RUN, STEP BY STEP
+====================================================================================================
+   1  Check without making anything:
+          .\GenerateDatabaseCertificate.ps1 -Plan
+   2  Make the PostgreSQL package (OV, RSA 3072, localhost, user postgres):
+          .\GenerateDatabaseCertificate.ps1
+      You are asked for the zip password. An empty answer makes a random one, shown once.
+   3  The zip is in  leafcerts\database\  . Open README.txt inside it and follow the steps of your database.
+   4  database-index.json in the same folder lists the packages (no keys and no passwords).
+
+====================================================================================================
+ 3  HOW A CERTIFICATE BECOMES A LOGIN
+====================================================================================================
+ PostgreSQL   pg_hba.conf line  hostssl all all 127.0.0.1/32 cert ; the CN must equal the role name. No password. The default client user is postgres.
+ MySQL/MariaDB  The account needs  REQUIRE X509  (any certificate of this CA) or  REQUIRE SUBJECT '...' AND
+              ISSUER '...'  (one certificate). The normal account login (password) is still required.
+              REQUIRE X509 does not tie the account to one certificate: use REQUIRE SUBJECT for that.
+ MongoDB      An x.509 user in $external, named by the subject DN of the client certificate.
+ Redis        tls-auth-clients yes : a client certificate of this CA is required to connect.
+ SQL Server   Encryption of the connection only. SQL Server does not log in with a client certificate.
+ Oracle       Wallet plus IDENTIFIED EXTERNALLY over TCPS.
+ generic      Common files only; the README tells you what to hand to the product.
+
+====================================================================================================
+ 4  WHAT THE ZIP HOLDS
+====================================================================================================
+   README.txt  MANIFEST.txt
+   server\   server-<db>-<hostname>.crt .key .pem (leaf + chain) .pfx   (+ database-specific files)
+   client\   client-<db>-<user>.crt .key .pem .pfx
+   cluster\  serverclient-<db>-<hostname>-<user>.*   (only with -ClusterNode)
+   ca\       root.crt  classic-root.crt  q1-root.crt  <intermediate>.crt  ca-chain.pem (root first)
+ Zip name: leafcert-dbonly-<db>-rsa-<keysize>-<hash>-<ov|ev>-<yyyy-mm-dd>.zip
+ The PFX password is in README.txt (inside the encrypted zip).
+
+====================================================================================================
+ 5  LIMITS YOU MUST KNOW
+====================================================================================================
+ - The zip is encrypted with AES-256, but the FILE NAMES inside a .zip are visible (ZIP cannot hide them).
+ - 7-Zip gets the zip password on its command line for the length of the zip step (a few seconds). On a
+   shared machine other users could see it in the process list.
+ - Private keys are written in a work folder of the temp directory and wiped when the script ends.
+ - The certificates are for the private PKI. They are not trusted by the public.
+ - SQL Server and Oracle have no client-certificate login that this script can give. See section 3.
+
+====================================================================================================
+ 6  OPTIONS (the same text as -Help)
+====================================================================================================
+ WHAT IT DOES
+   Issues, from the Q1 (classic, non-FIPS, RSA) OV or EV intermediate of your PKI:
+     server certificate(s)     EKU serverAuth                   CN = host name (default localhost)
+     client certificate(s)     EKU clientAuth                   CN = database user, one certificate per user
+     cluster-node certificates EKU serverAuth + clientAuth      optional (-ClusterNode)
+   and packs them with the CA chain (Enterprise Root -> Classic Root -> Q1 Root -> intermediate) into
+       leafcerts\database\leafcert-dbonly-<database>-rsa-<keysize>-<hash>-<ov|ev>-<yyyy-mm-dd>.zip
+   The zip is encrypted (7-Zip, AES-256) and holds a README.txt with the install and login steps for
+   the database. This script only generates and packs. It installs nothing and never touches a database.
+   Private PKI: the certificates are for development and projects, not for public trust.
+
+ USAGE
+   .\GenerateDatabaseCertificate.ps1 [-Database <name>] [-Type ov|ev] [options]
+   Nothing given = PostgreSQL, OV, RSA 3072, SHA-256, server localhost, client user postgres.
+
+ WHAT TO ISSUE
+   -Database <name>          postgresql, mysql, mariadb, mongodb, redis, sqlserver, oracle, generic
+                             Default: postgresql. Any other name is rejected.
+   -Label <name>             Only with -Database generic: the product name used in file and zip names.
+   -Type ov|ev               OV (default) or EV: selects the Q1 OV or Q1 EV intermediate.
+   -Hostname <name,...>      Server certificates: CN and file name. One certificate per name.
+                             Default: localhost. (Aliases: -CommonName, -ServerName)
+   -User <name,...>          Client certificates: CN = user, one certificate per user. The default is the
+                             account a fresh installation starts with:
+       postgresql  postgres   certificate login (pg_hba "cert")
+       mysql       root       REQUIRE X509 / SUBJECT on the account
+       mariadb     root       REQUIRE X509 / SUBJECT on the account
+       mongodb     admin      x.509 user in $external (named by the subject DN)
+       redis       default    tls-auth-clients (certificate required to connect)
+       sqlserver   sa         encryption only: SQL Server does not log in with a client certificate
+       oracle      system     wallet + IDENTIFIED EXTERNALLY (TCPS)
+       generic     admin      common files only (use -Label for the product name)
+   -IncludeDefaultUser       Keep the default user and add the users of -User.
+   -ClusterNode <h:u,...>    Optional cluster / replication certificates, host:user (for example
+                             db1:replicator). EKU serverAuth + clientAuth, CN = user, host name in the SAN.
+
+ WHICH PKI
+   -Pki <profile>            agantra (default) or raksaka: the <profile>_pki.cnf next to the scripts.
+   -Release <n>              Release of that PKI (default: the latest).
+   -NoCaRevocationInfo       Use the NoCR family of that PKI.
+   -PkiRoot <folder>         One PKI folder, nothing else.
+
+ NAMES (SAN)
+   The development SAN set (localhost, local.dev, nextmantra.*, raksakateknologi.*, wildcards, 127.0.0.1,
+   10.10.2.2, 192.168.0.1, ::1; or [ development_san ] of the profile cnf) is in EVERY certificate.
+   -Dns <name,...>  -IPAddress <ip,...>  -Email <mail,...>    more SAN entries
+   Every server host name, and the host of a cluster node, is added to the SAN automatically.
+
+ SUBJECT (empty = the profile cnf [ subject_ov ] / [ subject_ev ], then the issuing CA certificates)
+   -Organization -OrganizationalUnit (-OU) -Locality -State -Country -Street -PostalCode
+   -ContactName -ContactEmail -ContactPhone
+   EV also: -BusinessCategory -JurisdictionCountry -JurisdictionState -JurisdictionLocality -SerialNumber
+   The OU of a CA names the CA's role and is NOT copied to a leaf.
+
+ KEY, HASH, VALIDITY
+   -KeySize 3072|4096|8192   RSA only. Default 3072. Smaller is rejected.
+   -Hash sha256|sha384|sha512  Default sha256. Smaller is rejected.
+   -Algorithm / -Curve       RSA only. ECDSA and every other algorithm are rejected.
+   -Days <n>                 OV: at least 1826 (5 years), default 5 years.  EV: at most 390, default 390.
+   -LegacyPfx                PFX with 3DES / SHA-1 for very old software (an old Oracle orapki, old Windows).
+   Key usage on every certificate: digitalSignature + keyEncipherment (critical).
+
+ ZIP
+   -ZipPassword <securestring>   -ZipPasswordEnv <variable>   (asked when neither is given;
+                                 an empty answer makes a random password, shown once)
+   -PasswordFile <path>          Also write the password to this file (never by default).
+   -SevenZipPath <path>          7z.exe (found in PATH and Program Files\7-Zip otherwise).
+   -OutputFolder <folder>        Default: leafcerts (next to the scripts). The zip goes to <folder>\database.
+   -Force                        Replace a zip of the same name (otherwise -n2, -n3 ... is added).
+
+ OTHER
+   -OpenSslPath <path>       OpenSSL (4.x preferred, 3.0 or newer works).
+   -Plan (-DryRun)           Check everything and show what would be made. No key, no certificate, no file.
+   -Help, --help             This help (an HTML version is in docs\GenerateDatabaseCertificate-help.html).
+
+ EXAMPLES
+   PostgreSQL with defaults (OV, RSA 3072, localhost, user postgres):
+     .\GenerateDatabaseCertificate.ps1
+   Check first, nothing is made:
+     .\GenerateDatabaseCertificate.ps1 -Database mysql -Type ev -Plan
+   MariaDB, own server name, three users, more SAN:
+     .\GenerateDatabaseCertificate.ps1 -Database mariadb -Hostname db01.nextmantra.internal `
+         -User root,appuser,reporting -Dns db01 -IPAddress 10.10.2.20
+   Raksaka PKI, EV, RSA 4096, SHA-384:
+     .\GenerateDatabaseCertificate.ps1 -Pki raksaka -Type ev -KeySize 4096 -Hash sha384
+   PostgreSQL cluster of two nodes with a replication user:
+     .\GenerateDatabaseCertificate.ps1 -Hostname pg1,pg2 -User postgres -ClusterNode pg1:replicator,pg2:replicator
+   A product that is not in the list:
+     .\GenerateDatabaseCertificate.ps1 -Database generic -Label cockroachdb
+
+ EXIT CODE
+   0 = done, 1 = failed (nothing is left behind except what the message names).
+
+====================================================================================================
+ 7  WHAT WAS TESTED, WHAT WAS NOT
+====================================================================================================
+ Tested on Ubuntu 24.04, PowerShell 7.5, OpenSSL 3.0 with a throw-away PKI built like yours (two profiles):
+   PostgreSQL certificate login (success; wrong user and no certificate refused), MariaDB REQUIRE X509 login
+   over TLS 1.3 with host-name check (success; no certificate refused), Redis TLS with required client
+   certificate (success; no certificate refused), all other databases: files and README, every rejection
+   rule (RSA only, key size, hash, days, names, unknown database, unknown PKI), zip open and wrong password.
+ NOT tested: MongoDB, SQL Server, Oracle and MySQL (not MariaDB) logins; Windows and 7-Zip.exe;
+   your real PKI; OpenSSL 4. Run with -Plan on your real PKI first.
+====================================================================================================
+ Author: Nicko Satria Utama  Company: Agantra Inovatif OU (NextMantra)  Email: nicko@nextmantra.com
+====================================================================================================

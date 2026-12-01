@@ -69,6 +69,7 @@ RSA below 2048, weak curves and hashes below SHA-256 are refused by the request 
 | Windows laptop that runs unsigned scripts (development only) | `Enable-DevMachine.cmd` / `.ps1` | `Enable-DevMachine-MANUAL.txt` |
 | Another company's PKI | `New-PkiConfig.ps1` | `PkiProfiles-MANUAL.txt` |
 | TLS, client, code signing, document signing (Office 365 / Office, Adobe PDF), custom EKU OID, S/MIME, time stamping, OCSP certificates | `GenerateLeafCertificate.ps1` (+ `.sh` in the DevKit) | `GenerateLeafCertificate-MANUAL.txt` |
+| TLS and login certificates for PostgreSQL, MySQL, MariaDB, MongoDB, Redis, SQL Server, Oracle (one password-protected zip) | `GenerateDatabaseCertificate.ps1` | `GenerateDatabaseCertificate-MANUAL.txt` |
 | Code signing certificates, OV / EV, per platform (Windows, Java, Android, Apple), .keystore / .jks, Visual Studio MAUI | `GenerateCodeSigningCertificate.ps1` (+ `.sh` in the DevKit) | `GenerateCodeSigningCertificate-MANUAL.txt` |
 | People / Office 365 signers from a JSON file | `GeneratePersonLeafCertificate.ps1`, `GenerateOffice365LeafCertificate.ps1` | the two matching manuals |
 | Sign the CSR of a colleague | `SignCsr.ps1` (+ `SignCsr.sh` in the DevKit) | `SignCsr-MANUAL.txt` |
