@@ -368,6 +368,7 @@ $Catalog = [ordered]@{
     'PkiProfiles-MANUAL.txt'                     = @('Build and run the PKI', 'Profiles: PKI for another company', 'One PKI per company, with its own settings file.')
     'GenerateLeafCertificate-MANUAL.txt'         = @('Certificates', 'Leaf certificates', 'Make server, client, code-signing, e-mail and document-signing certificates.')
     'GenerateDatabaseCertificate-MANUAL.txt'     = @('Certificates', 'Database certificates', 'Server and client certificates for PostgreSQL, MySQL, MariaDB, MongoDB, Redis, SQL Server and Oracle, in one password-protected zip.')
+    'GenerateDocumentSigningCertificate-MANUAL.txt' = @('Certificates', 'Document signing certificate', 'One certificate for signed PDF (Adobe Acrobat) and Office 365 files: OV or EV, RSA or ECDSA, PFX; unknown identity in a reader without the root, but it still shows if the file changed.')
     'GenerateEvidenceCertificate-MANUAL.txt'     = @('Certificates', 'Evidence certificate', 'One signing certificate (OV or EV, RSA or ECDSA) for consent and evidence: no TLS, client, time-stamp or OCSP purpose.')
     'GeneratePersonLeafCertificate-MANUAL.txt'   = @('Certificates', 'Person certificates', 'Certificates for people, from a JSON list.')
     'GenerateOffice365LeafCertificate-MANUAL.txt'= @('Certificates', 'Office 365 certificates', 'Certificates for Microsoft Office and Office 365 users.')
@@ -1012,8 +1013,8 @@ exit 0
 # SIG # Begin signature block
 # MIJEJwYJKoZIhvcNAQcCoIJEGDCCRBQCAQExDzANBglghkgBZQMEAgEFADB5Bgor
 # BgEEAYI3AgEEoGswaTA0BgorBgEEAYI3AgEeMCYCAwEAAAQQH8w7YFlLCE63JNLG
-# KX7zUQIBAAIBAAIBAAIBAAIBADAxMA0GCWCGSAFlAwQCAQUABCAlJvFmYnT702Tu
-# MND+jJ6ttnz9KtrDRa79FAikvXjMjaCCPIIwggWNMIIEdaADAgECAhAOmxiO+dAt
+# KX7zUQIBAAIBAAIBAAIBAAIBADAxMA0GCWCGSAFlAwQCAQUABCBN4TKTo3Cwdqy3
+# rMEBjyxxkRdMocFoi0KAyd/tTEOT7KCCPIIwggWNMIIEdaADAgECAhAOmxiO+dAt
 # 5+/bUOIIQBhaMA0GCSqGSIb3DQEBDAUAMGUxCzAJBgNVBAYTAlVTMRUwEwYDVQQK
 # EwxEaWdpQ2VydCBJbmMxGTAXBgNVBAsTEHd3dy5kaWdpY2VydC5jb20xJDAiBgNV
 # BAMTG0RpZ2lDZXJ0IEFzc3VyZWQgSUQgUm9vdCBDQTAeFw0yMjA4MDEwMDAwMDBa
@@ -1344,34 +1345,34 @@ exit 0
 # SIb3DQEJARYUbmlja29AbmV4dG1hbnRyYS5jb20xFzAVBgNVBBQMDigrMzcyKTUz
 # MTk0MDE5AhAwvq1YTuztUACf+K4JGV7JMA0GCWCGSAFlAwQCAQUAoIGEMBgGCisG
 # AQQBgjcCAQwxCjAIoAKAAKECgAAwGQYJKoZIhvcNAQkDMQwGCisGAQQBgjcCAQQw
-# HAYKKwYBBAGCNwIBCzEOMAwGCisGAQQBgjcCARUwLwYJKoZIhvcNAQkEMSIEIHp8
-# BD5o8SFajzfhQKxHc+eqtlgvKCSapCSeaS5KL2HbMA0GCSqGSIb3DQEBAQUABIIC
-# ABs96Fn8G657hMfU4SdrlE7tjyKmXQtlj/+TA3i57f+J0diaZm+VPGb7wsyqqjoj
-# ++DkV5xmUzwQmG7kXsdlo02jLDjsJgIxOv4qLaLhuxQeG3he4WBCVFhwZGUAST14
-# n0MlpgTYbawvfE4g/2K4la6VlOR+Rdfgv8ZXyfQ5FMTuTnVZfTRe+K5zhPmWeUpI
-# +S4plaWc6YLluBTTs7AtyWBgffI9bZSALV6idVutN7MVQC7DVWz/rcMOOxYgz0/m
-# CQEIMKRwsMkkmr1v7bbE9/vU+EMBX/l7x3x67F7DiICAqMfmEj3mLK0UB/vJQjvp
-# X/275Q49/UtAZEwHLHhB/lqYl9agzgRdQIKpPGcvAhPPUb6uIPIZm7AGIe575DCU
-# yh9cb0Ea0QkOZQbYJffG2EVsapi6E+ZVRzYLXkUX0lYAepnjQ/ExiLy26VAmo6yz
-# u7o3mf7K7t/+NfsFtCpY6rmEcaVvcEyZHyxqxYRw8YvACFG8OAiXjFTo9p+A2V2P
-# J1MUsSSolO1Dl4CCPpipD+ibj4mjgmjq7dKSm1hSHcKIxFoFwq/Q5Ac97xKfg3t/
-# EP19xqZCqrnYY8Tob8vLVBB8eUx48o+67YzkJXf9InvhryD59U3xJQ9jlxb4Hbs8
-# nXx/qAzolY/GaKa5Fz1eRN6g9sIaPO6HMUMKP5DN8Rm/oYIDJjCCAyIGCSqGSIb3
+# HAYKKwYBBAGCNwIBCzEOMAwGCisGAQQBgjcCARUwLwYJKoZIhvcNAQkEMSIEIAKV
+# nyb8Ok+NeRCpXMpXqWb8sJ637FSLayc8qAU1UxigMA0GCSqGSIb3DQEBAQUABIIC
+# AJs/kcwXJ6w8DN/FXnirXkUjOl0SP5OItB6/YLTHeyZz5J3Twmj3+qQEeD2heKTw
+# rts/dzFEX5njybjL4tBTmVWXZNPCPLGzAkeFCVbwhxwwPbWXmVsOvAaykSI/zzL8
+# a28c8rvIf6JEoBru6yt9Pjy7PbuIVrIuPTrB+8bOmvkFJXTWDjCVtiJTotmkify4
+# Py+N/Mizjb4a70j0ONthDlJ4sLI3pnOqwR81Slmu34qd2J8ZoCgfZ1QEiuJ8gYLh
+# lRayR0CpNuQxIYEbWBAXJKXFaDQpo6wp81ly2MDUc4AVb0yQPXPl5OLpROa1Vqe9
+# F7w3C3rbqidOHyqyWuI5C/LqqfHcODBismJ8n7TirtJYz0+XKZ5EaRoAb8ITehNw
+# 0Ee5XLJlgJA/409XjgEimkd07RLzO1E+4nYyPrI3rgrUF82P2dN4+lsjGfD0luO4
+# jX5Ktv/APYcREWp4sKiupj1TgGmoy8eUZjqpAHKRDCrFO1Jih4Y75kVPOn1unuoe
+# dP9Sbb+NsL3VlQJEPqMBBENrmr/Vv83ujZMHYAIdtGke+wy8Z8WV6im9dpGX+pwF
+# PIzWT5vAY9JXrT0Qm7zMwSzbSyEHyK+ubdMKbUNjZEjw4Uqivj+swzKjBUPZO5I6
+# 9zBPP6r+nVR8kCruNCedNaNK7Y3ozbaFDebJC39nag27oYIDJjCCAyIGCSqGSIb3
 # DQEJBjGCAxMwggMPAgEBMH0waTELMAkGA1UEBhMCVVMxFzAVBgNVBAoTDkRpZ2lD
 # ZXJ0LCBJbmMuMUEwPwYDVQQDEzhEaWdpQ2VydCBUcnVzdGVkIEc0IFRpbWVTdGFt
 # cGluZyBSU0E0MDk2IFNIQTI1NiAyMDI1IENBMQIQCE/cM09+RU7bww+P+ZIYNTAN
 # BglghkgBZQMEAgEFAKBpMBgGCSqGSIb3DQEJAzELBgkqhkiG9w0BBwEwHAYJKoZI
-# hvcNAQkFMQ8XDTI2MTIxNDEyMTExNFowLwYJKoZIhvcNAQkEMSIEIL/AHU//ADad
-# eUHd318hO+Lcs3iIBDCdaMcye6ncMPZNMA0GCSqGSIb3DQEBAQUABIICAEVTsWia
-# iJRJAohtr3EfO0W5G8UjTVmw+wBD1SKxvKkf6CfoNiclhyA/6SYJwHHD+/mMWlc1
-# N7DQoVtVt1CO+Tkp4hWVuyhinhmgNCvxyU1JUAI7ToqFRKftnzId7fE3rpRj8BIu
-# 1aN6TpNyogXhW2qVIoobvGEoMrhg9+GQMv45eBfAAXHd8EPTgoj8Bq3Co0PSsAlH
-# QbDTSn1ENIAIHybB2JE+Bvthz38yaewVF+fZWp4K04FDuz+j5A9TfbNqmk8OSppq
-# 5Grkok7Kf6bA6zYdhEDFuRsWRcWL4ph+V/p8VcTlnx3xn5XPtIHzpQWCDrYJPzR9
-# zYqYkx6Fa7IMt7EDmvmhgcjzxz3Lh1+W2hDRVokxCdz5pXNZQvmKGL0kDg7jNNef
-# 0ia5z0bY1cO3LOWDAPUMS5cTbRZbXe9pg/QBe3VGN0JLqfsgmBrMONUypr4y7N04
-# oSm+MKz0Wl8WgTY8Dd4K4LaK4N75Ix8cfjE5whqUwf/tcoJNuC+HaeGgNHXFlgcw
-# jdARzcv1TiGG5VR5ArFGCNcH2GoNWN4eMbW++mwNe/UzTMyPTPFBl/SHzEACjzwf
-# tMRLTjQOAdKXXZ/Yhdgj3+YtKTUGykXC8mxqd86P/ckvglLc2ZEtJ9DSws6jw+8P
-# GFR3CHGND8Vh6hHgtiGcXF3dZ+bWDNsml/Sg
+# hvcNAQkFMQ8XDTI2MTIwMTA1MjI0NlowLwYJKoZIhvcNAQkEMSIEICLVJcAeNHCJ
+# V+Gx5rYppr8i4u78dXtuGFqz950ascvOMA0GCSqGSIb3DQEBAQUABIICAJDsW1SZ
+# KsADd2/IoxY0e0wfZfmtMZdoI3v0Ea+aUw1DWNGnXcnsqN8HO3HjU0xXnKvC9aCu
+# n2BVyYGteeKkH+wVRzdowzT4djP12pmO3OLdmuTDPMRHYQt/iG0hKwB9J59Sbr/R
+# er5doOH2zi7hcN+FggGZPU3r/zDsFAKSEQCfbs6SpNkZ/fFnMX/HML9oLYgBQZw0
+# X+q53dcy2kZIoaZPJjLUTMlaJ7Sra2LmJFr5CFtWVxWp1aEYxbOwYHeJ+mc040SS
+# uwoeE954mTRtDgV9MbiFHQz+raMn2/ijPWg/QU0FBaoUUqwdJ6P3BRPA67ZyYWsP
+# iMI9GcQojsPWCprzOIDxDxV7yBU+8hc2M/vEhSnPu3bljwOp6RXjnYI58VAJ62Qq
+# /N5N2meI3do2ClIiADhXS29ZjbUAoBFu9gq7u5Menht0RgVtqGWSkmZGZJzCrBHb
+# /pMBe3U40FjZlj1idjv44lLuCaPC2J2ORqifiE9QTBdt0tfz2+NV8wYyygjSe40F
+# c7RAaZ/2q6dh/sLr0lefmPoOSqGaZqTjKVd6PF9DEcF0Di6sRjucv2PNrf4K+weS
+# iO57B50ZHq5JsaW8nGot6FvcisV06kH6whk0ewLVqVw5mwqVzHNEjHiOohI1Hoe4
+# dVrAZkCXu4jcajnxlAw1FPeWaRvus04uBqqG
 # SIG # End signature block

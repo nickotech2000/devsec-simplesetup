@@ -23,6 +23,7 @@
    PKI-Design-with-FIPS-and-PQC.txt     why it is built this way (senior staff, section 15)
    GenerateDatabaseCertificate-MANUAL.txt   certificates for databases, in one password-protected zip
    GenerateEvidenceCertificate-MANUAL.txt   one signing certificate for consent and evidence (no TLS purpose)
+   GenerateDocumentSigningCertificate-MANUAL.txt   one PFX to sign PDF (Acrobat) and Office 365 files
  Help in the terminal:   .\GenerateLeafCertificate.ps1 -Help     (one page at a time)
 
  CONTENTS

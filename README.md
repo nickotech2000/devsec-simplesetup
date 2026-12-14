@@ -25,6 +25,7 @@ On the machine that holds the PKI (PowerShell 7, OpenSSL 4.0.1+):
 .\GenerateLeafCertificate.ps1 -OV -DnsName www.example.com     # certificates, every format
 .\GenerateDatabaseCertificate.ps1 -Database postgresql          # database TLS + login certificates, one password-protected zip
 .\GenerateEvidenceCertificate.ps1 -Pki agantra -Type ov        # one signing (evidence) certificate: nonRepudiation, no TLS
+.\GenerateDocumentSigningCertificate.ps1 -Pki agantra -Type ov  # one PFX for signed PDF (Acrobat) and Office 365 files
 .\GenerateCodeSigningCertificate.ps1 -Platform All            # EV code signing: Windows, Java, Android, Apple
 .\Sign-Code.ps1 -UseGenerated -Folder .\bin\Release -Verbose   # sign with them (DigiCert timestamp)
 .\Verify-CodeSign.ps1 -Folder .\bin\Release                    # check them: signer, timestamp, not tampered
@@ -73,6 +74,7 @@ RSA below 2048, weak curves and hashes below SHA-256 are refused by the request 
 | TLS, client, code signing, document signing (Office 365 / Office, Adobe PDF), custom EKU OID, S/MIME, time stamping, OCSP certificates | `GenerateLeafCertificate.ps1` (+ `.sh` in the DevKit) | `GenerateLeafCertificate-MANUAL.txt` |
 | TLS and login certificates for PostgreSQL, MySQL, MariaDB, MongoDB, Redis, SQL Server, Oracle (one password-protected zip) | `GenerateDatabaseCertificate.ps1` | `GenerateDatabaseCertificate-MANUAL.txt` |
 | Evidence (consent, data sent over an untrusted network): one signing certificate, OV or EV, RSA or ECDSA, digitalSignature + nonRepudiation, no extended key usage, full-chain files | `GenerateEvidenceCertificate.ps1` | `GenerateEvidenceCertificate-MANUAL.txt` |
+| Document signing (PDF in Adobe Acrobat, Word / Excel / PowerPoint in Microsoft 365): one PFX, OV (2 years or more) or EV (390 days at most), RSA or ECDSA, digitalSignature + nonRepudiation, Document Signing extended key usage; separate from the evidence certificate | `GenerateDocumentSigningCertificate.ps1` | `GenerateDocumentSigningCertificate-MANUAL.txt` |
 | Code signing certificates, OV / EV, per platform (Windows, Java, Android, Apple), .keystore / .jks, Visual Studio MAUI | `GenerateCodeSigningCertificate.ps1` (+ `.sh` in the DevKit) | `GenerateCodeSigningCertificate-MANUAL.txt` |
 | People / Office 365 signers from a JSON file | `GeneratePersonLeafCertificate.ps1`, `GenerateOffice365LeafCertificate.ps1` | the two matching manuals |
 | Sign the CSR of a colleague | `SignCsr.ps1` (+ `SignCsr.sh` in the DevKit) | `SignCsr-MANUAL.txt` |

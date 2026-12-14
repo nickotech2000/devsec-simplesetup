@@ -1,7 +1,7 @@
 ====================================================================================================
  AGANTRA INOVATIF ENTERPRISE PKI  -  CHANGE LOG
 ====================================================================================================
- Version : 7.10.3                       Updated: 2026-12-14
+ Version : 7.10.4                       Updated: 2026-12-14
  Author  : Nicko Satria Utama   Company: Agantra Inovatif OU (NextMantra)
  Email   : nicko@nextmantra.com
  What    : what changed in each version, newest first. The reasons are the numbered decisions in
@@ -19,6 +19,25 @@
  Start with   : Read the top entry.
  Words        : GLOSSARY.txt (technical terms), GLOSSARY-ENGLISH.txt (everyday English words)
 ----------------------------------------------------------------------------------------------------
+
+  7.10.4  2026-12-14  REVISION (revision +1)
+    * New: GenerateDocumentSigningCertificate.ps1. One leaf certificate, delivered as a PFX, to sign PDF files
+      (Adobe Acrobat / Reader) and Office files (Word, Excel, PowerPoint in Microsoft 365). Separate from the
+      evidence certificate. Leaf (CA:false); OV valid at least 2 years, EV at most 390 days (default 390), anything
+      else rejected; RSA 3072+ (default) or ECDSA P-256 / P-384 (default) / P-521; SHA-256 or stronger; signed by
+      the Q1 OV / Q1 EV intermediate (RSA) of the PKI chosen with -Pki. Key usage digitalSignature + nonRepudiation
+      (critical, always both); extended key usage Document Signing (1.3.6.1.4.1.311.10.3.12) and Adobe PDF signing
+      (1.2.840.113583.1.1.5), nothing else. Files in leafcerts\docsign\<name>\: .pfx (AES-256) and -legacy.pfx
+      (3DES / SHA-1, -NoLegacyPfx skips it), .crt .cer .pub .key .pk8 .pem -chain.crt -fullchain.crt/.pem/.p7b
+      .trust.txt (how to sign, how to trust the root) .sha256 ca\ and docsign-index.json.
+    * A PDF signed with it shows "identity unknown" in a reader that does not know the private root, and still
+      shows whether the file was changed. Tested with pyHanko on RSA 3072 / 4096, P-256 / P-384 / P-521 and the
+      legacy PFX: intact and not trusted without the root, trusted with it, not intact after one changed byte.
+      Not tested in Adobe Acrobat or Office.
+    * telephoneNumber is left out of this certificate: OpenSSL writes it as UTF8String, X.520 says PrintableString,
+      and pyHanko / asn1crypto refused to sign with such a subject. The database and evidence scripts still write it.
+    * Updated: Build-HtmlDocs.ps1 (new manual), README.md, START-HERE.txt, VERSION-INFO.txt, SECURITY-AUDIT.txt,
+      GenerateLeafCertificate-MANUAL.txt, all HTML pages (new menu entry).
 
   7.10.3  2026-12-14  REVISION (revision +1)
     * New: GenerateEvidenceCertificate.ps1. One signing ("evidence") leaf certificate for user consent and

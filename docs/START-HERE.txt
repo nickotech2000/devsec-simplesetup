@@ -25,6 +25,8 @@
                                     MongoDB, Redis, SQL Server, Oracle; one password-protected zip)
    Evidence (signing) certificate . GenerateEvidenceCertificate-MANUAL.txt (consent, data over an
                                     untrusted network; nonRepudiation; not for TLS)
+   Document signing (PDF, Office) . GenerateDocumentSigningCertificate-MANUAL.txt (Acrobat and Microsoft
+                                    365 signatures; a PFX; not the evidence certificate)
    Code signing certificates ...... GenerateCodeSigningCertificate-MANUAL.txt (Windows, Java,
                                     Android, Apple; OV / EV; .ps1 and the DevKit .sh)
    Sign what others send me ....... SignCsr-MANUAL.txt (servers, people, code: LEAF requests)

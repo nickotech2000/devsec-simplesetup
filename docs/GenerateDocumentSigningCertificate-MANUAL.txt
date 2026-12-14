@@ -1,0 +1,234 @@
+====================================================================================================
+ GenerateDocumentSigningCertificate.ps1  -  USER MANUAL
+====================================================================================================
+ Agantra Inovatif Enterprise PKI - document signing leaf certificate (PDF, Office 365)       Version 7.10.4     2026-12-14
+ Author : Nicko Satria Utama, Agantra Inovatif OU (NextMantra)  <nicko@nextmantra.com>
+
+ READ THIS FIRST
+----------------------------------------------------------------------------------------------------
+ What it is   : A script. It makes ONE certificate, delivered as a PFX, that signs PDF files in Adobe Acrobat / Reader and
+                Word, Excel and PowerPoint files in Microsoft 365. It signs it with the Q1 OV or Q1 EV intermediate of
+                your PKI (classic, non-FIPS, RSA).
+ Who reads it : People who sign documents, and the administrators who give them a certificate.
+ You need     : The PKI from pki_setup.ps1, PowerShell 7 and OpenSSL 3 or 4.
+ Start with   : Section 2 (first run), then section 3 (what a reader shows).
+ Not for      : TLS, client login, code signing, time stamping: use GenerateLeafCertificate.ps1.
+                The evidence certificate (user consent, data over an untrusted network) is a different certificate:
+                GenerateEvidenceCertificate.ps1. It has no extended key usage; this one has the document signing ones.
+----------------------------------------------------------------------------------------------------
+ Related manuals:
+   GenerateEvidenceCertificate-MANUAL.txt   the evidence certificate (separate from this one)
+   GenerateLeafCertificate-MANUAL.txt       the other leaf certificates (server, client, code signing, e-mail ...)
+   GenerateOffice365LeafCertificate-MANUAL.txt   Office 365 encryption and e-mail certificates
+   pki_setup-MANUAL.txt                     build the PKI first
+   PkiProfiles-MANUAL.txt                   the <name>_pki.cnf profile (agantra, raksaka)
+ Help in the terminal:   .\GenerateDocumentSigningCertificate.ps1 -Help     (or --help)
+ Version report:         .\GenerateDocumentSigningCertificate.ps1 -Version  (or --version)
+ HTML version of this manual: html\GenerateDocumentSigningCertificate-MANUAL.html
+
+ CONTENTS
+    1  The rules the certificate follows        4  The files you get
+    2  First run, step by step                  5  Limits you must know
+    3  What a reader shows                      6  Options (the same text as -Help)
+                                                7  What was tested, what was not
+
+====================================================================================================
+ 1  THE RULES THE CERTIFICATE FOLLOWS
+====================================================================================================
+   Leaf          basicConstraints CA:false (critical). Never a CA.
+   Validity      OV: at least 2 years (731 days when the two years contain 29 February, else 730). Default = the minimum.
+                 EV: at most 390 days. Default = 390. A shorter EV is allowed (1 day or more). The most for OV is 3650.
+                 The issuing CA must live longer than the certificate. Anything else is rejected.
+   Key           RSA 3072 bits or more (3072, 4096, 8192; default 3072), or ECDSA P-256, P-384 or P-521 (default P-384).
+                 Nothing else: not RSA below 3072, not P-192, not Brainpool, not Ed25519.
+   Root route    The Q1 chain of the classic (non-FIPS) track, RSA: Enterprise Root > classic root > Q1 root > Q1 OV / Q1 EV.
+                 -Pki chooses the PKI (agantra, raksaka ...). The RSA key of the issuer signs the certificate also when
+                 the key of the leaf is ECDSA (sha256WithRSAEncryption ...).
+   Signature     SHA-256 or stronger (sha256, sha384, sha512).
+   Key usage     critical: digitalSignature + nonRepudiation. BOTH are always set (there is no switch to remove one).
+                 digitalSignature = Acrobat "Sign document", nonRepudiation (content commitment) = Acrobat "Non-repudiation".
+                 Never keyEncipherment, dataEncipherment, keyAgreement, keyCertSign, cRLSign.
+   Purposes      Extended key usage = Document Signing (Microsoft Office, 1.3.6.1.4.1.311.10.3.12) and Adobe PDF signing
+                 (Adobe Authentic Documents Trust, 1.2.840.113583.1.1.5). These are the same two values as the purposes
+                 DocumentSigning and DocumentSigningAdobe of GenerateLeafCertificate.ps1. Nothing else: not Server
+                 Authentication, not Client Authentication, not Time Stamping, not OCSP Signing, not Code Signing.
+   Policy        The certificate carries the policy OIDs of the PKI (CA/B Forum OV 2.23.140.1.2.2 or EV 2.23.140.1.1, the
+                 company OIDs of your IANA number, the entries of [ custom_policies ]).
+   PFX           The private key, the leaf and the chain (intermediate, Q1 root, classic root). The root is NOT inside;
+                 -IncludeRoot adds it. Two PFX files by default (see section 4).
+   Subject       Your parameters, then the profile cnf, then the issuing CA certificates. The OU of a CA is never copied.
+                 An address you start is not completed from the profile. With -Organization the contact of the profile is
+                 not used. telephoneNumber is always left out (see section 5). No SAN, except the -Email addresses.
+
+====================================================================================================
+ 2  FIRST RUN, STEP BY STEP
+====================================================================================================
+   1  Check without making anything:
+          .\GenerateDocumentSigningCertificate.ps1 -Plan
+   2  Make the certificate (OV, RSA 3072, two years, PKI agantra):
+          .\GenerateDocumentSigningCertificate.ps1 -CommonName 'Budi Santoso' -Organization 'PT Makan Murah Bersama' -Country ID -Locality Surabaya -Email budi@makanmurah.co.id
+      You are asked for the PFX password. An empty answer makes a random one, shown once on the screen.
+   3  Other PKI, EV (390 days) and ECDSA:
+          .\GenerateDocumentSigningCertificate.ps1 -Pki raksaka -Type ev -Algorithm ECDSA -Curve P-384
+   4  The files are in  leafcerts\docsign\<name>\ . docsign-index.json (no keys, no passwords) lists them.
+   5  Sign. Acrobat: Tools > Certificates > Digitally Sign > "Use a Digital ID from a file" > <name>.pfx.
+      Office: import the PFX (Import-PfxCertificate ... Cert:\CurrentUser\My), then File > Info > Protect Document >
+      Add a Digital Signature. <name>.trust.txt repeats these steps with the real file names.
+
+====================================================================================================
+ 3  WHAT A READER SHOWS
+====================================================================================================
+   A reader that does NOT know the private root:
+       the signature shows "identity unknown" (Acrobat: yellow warning / question mark), because the chain ends in a root
+       the reader has not been told to trust. The reader STILL shows whether the file was changed after signing:
+       an untouched file is "not modified since signing", a changed file is reported as modified or invalid.
+   A reader that knows the root (ca\root.crt installed):
+       the signature is valid, with the signer's name (Acrobat: green check; Office: valid signature).
+   To trust the root:
+       Windows (Office, and Acrobat with Windows integration):
+            Import-Certificate -FilePath .\ca\root.crt -CertStoreLocation Cert:\LocalMachine\Root
+       Acrobat / Reader alone: Edit > Preferences > Signatures > Identities & Trusted Certificates > More > Trusted
+            Certificates > Import ca\root.crt, then Edit Trust > "Use this certificate as a trusted root".
+   The root SHA-256 is printed and written to <name>.trust.txt so that the reader can check it before it trusts it.
+   ECDSA: current Acrobat and Microsoft 365 read ECDSA signatures; older versions and some other readers need RSA.
+   Time: the signature is made with the clock of the signer. For a signature that stays checkable after the certificate
+   has expired, add a time stamp from your own TSA when you sign.
+
+====================================================================================================
+ 4  THE FILES YOU GET
+====================================================================================================
+   leafcerts\docsign\docsign-<cn>-<ov|ev>-q1-<rsa3072|p256|p384|p521>\      (one folder per certificate)
+      PFX           <name>.pfx          AES-256 (Windows 10 / 11, Office 365, current Acrobat)
+                    <name>-legacy.pfx   3DES / SHA-1, the same key, chain and password, for a program that refuses the first
+                                        (-NoLegacyPfx makes only the first)
+      certificate   <name>.crt (PEM)   <name>.cer (DER, double-click in Windows)   <name>.pub (public key, PEM)
+      private key   <name>.key (PKCS#8, PEM)   <name>.pk8 (PKCS#8, DER)
+      chain         <name>-chain.crt   the intermediates (no leaf, no root)      <name>.pem   leaf + intermediates
+      FULL CHAIN    <name>-fullchain.crt and <name>-fullchain.pem   leaf + intermediates + ROOT (PEM, same content)
+                    <name>-fullchain.p7b                            the same certificates as PKCS#7
+      trust         <name>.trust.txt   how to sign, how to trust the root
+      hashes        <name>.sha256      SHA-256 of every file here ("<hash>  <file>", check: sha256sum -c)
+      ca\           root.crt  classic-root.crt  q1-root.crt  <intermediate>.crt
+   The folder gets -n2, -n3 ... when it exists; -Force replaces it. -NoKeyFile leaves out .key and .pk8.
+
+====================================================================================================
+ 5  LIMITS YOU MUST KNOW
+====================================================================================================
+ - The .key file is not encrypted (the same as every other leaf generator), owner-only rights. -NoKeyFile keeps the key in
+   the PFX only.
+ - The PFX password is never written into the folder. -PasswordFile writes it on request.
+ - telephoneNumber (-ContactPhone, or the phone of the profile) is not written into this certificate. Its type in X.520 is
+   PrintableString, OpenSSL writes UTF8String, and strict PDF readers refuse a signature whose certificate subject has
+   that. A test with such a subject failed in pyHanko. The other leaf generators of this suite still write it.
+ - The signer's name in a reader is the CN, then the O. Use a name the reader recognises: a person or a company.
+ - The certificates are for the private PKI. A reader that does not trust the root shows "identity unknown" (section 3);
+   Adobe's AATL and the Microsoft trust lists do not contain this root and never will.
+ - Time stamps are not made by this script.
+
+====================================================================================================
+ 6  OPTIONS (the same text as -Help)
+====================================================================================================
+ WHAT IT DOES
+   Issues ONE document-signing certificate from the Q1 (classic, non-FIPS) OV or EV intermediate of your PKI, as a PFX
+   that signs PDF files (Adobe Acrobat / Reader) and Office files (Word, Excel, PowerPoint in Microsoft 365):
+     * a leaf (CA:false); OV valid at least 2 years (default 2 years), EV valid at most 390 days (default 390)
+     * RSA 3072 bits or more (default), or ECDSA P-256 / P-384 / P-521; signed with SHA-256 or stronger
+     * key usage (critical): digitalSignature + nonRepudiation
+     * extended key usage: Document Signing (Microsoft Office, 1.3.6.1.4.1.311.10.3.12) and Adobe PDF signing
+       (1.2.840.113583.1.1.5). Nothing else: not TLS, not client login, not code signing, not time stamping.
+     * the PFX holds the private key, the leaf and the chain (no root; -IncludeRoot adds it)
+   Everything else is refused. Output:  leafcerts\docsign\<name>\      Private PKI only.
+   This is NOT the evidence certificate (GenerateEvidenceCertificate.ps1 has no extended key usage at all).
+
+ WHAT A READER SEES
+   A signed PDF shows "identity unknown" in a viewer that does not know the private root. The viewer still shows whether
+   the file was changed after signing. To get the green check, install the root (ca\root.crt) on the reader's computer or
+   add it to the trusted certificates of Acrobat (see <name>.trust.txt).
+
+ USAGE
+   .\GenerateDocumentSigningCertificate.ps1 [-Type ov|ev] [-Algorithm RSA|ECDSA] [options]
+   Nothing given = OV, RSA 3072, SHA-256, 2 years, PKI agantra.
+
+ WHAT TO ISSUE
+   -Type ov|ev               OV (default) or EV: selects the Q1 OV or Q1 EV intermediate.
+   -CommonName <text>        The signer shown in Acrobat and Office (CN). A person or a company, as it must read on a
+                             signature. Default: "<Organization> Document Signing".
+   -Email <mail,...>         Optional: e-mail address(es) in the SAN (Office shows the first one).
+
+ WHICH PKI (the root route)
+   -Pki <profile>            agantra (default), raksaka, ...: the <profile>_pki.cnf next to the script.
+   -Release <n>              Release of that PKI (default: the latest).
+   -NoCaRevocationInfo       Use the NoCR family of that PKI.
+   -PkiRoot <folder>         One PKI folder, nothing else.
+
+ KEY, HASH, VALIDITY
+   -Algorithm RSA|ECDSA      Default RSA (works everywhere). ECDSA is refused only when it is not P-256/384/521.
+                             ECDSA signatures are read by current Acrobat and Office 365; older readers need RSA.
+   -KeySize 3072|4096|8192   RSA only. Default 3072. Smaller is rejected.
+   -Curve P-256|P-384|P-521  ECDSA only. Default P-384. Other curves are rejected.
+   -Hash sha256|sha384|sha512  Default: sha256 (RSA, P-256), sha384 (P-384), sha512 (P-521). Smaller is rejected.
+                             The signature on the certificate is made by the RSA key of the issuing CA (RSA + this hash).
+   -Days <n>                 OV: at least 2 years (730 or 731 days), default 2 years, at most 3650.
+                             EV: 1 to 390 days, default 390.
+
+ SUBJECT (empty = the profile cnf [ subject_ov ] / [ subject_ev ], then the issuing CA certificates)
+   -Organization -OrganizationalUnit (-OU) -Locality -State -Country -Street -PostalCode
+   -ContactName -ContactEmail -ContactPhone
+   EV also: -BusinessCategory -JurisdictionCountry -JurisdictionState -JurisdictionLocality -SerialNumber
+   An address you start is not completed from the profile; with -Organization the profile's contact is not used.
+   Put values with spaces in quotes:  -Organization 'PT Makan Murah Bersama'
+
+ PFX AND FILES
+   -PfxPassword <securestring>   -PfxPasswordEnv <variable>   (asked when neither is given; an empty answer
+                                 makes a random password, shown once and not saved)
+   -PasswordFile <path>          Also write the PFX password to this file (never by default).
+   -NoLegacyPfx                  Make only the AES-256 PFX. Default: two PFX files with the same password:
+                                 <name>.pfx (AES-256, Windows 10 / Office 365 / current Acrobat) and
+                                 <name>-legacy.pfx (3DES / SHA-1, for an Acrobat or a system that cannot open the first).
+   -IncludeRoot                  Put the root into the PFX too (default: no).
+   -NoKeyFile                    Do not write the .key and .pk8 files (the key stays in the PFX only).
+   -OutputFolder <folder>        Default: leafcerts (next to the script). Files go to <folder>\docsign\<name>\.
+   -Force                        Replace a folder of the same name (otherwise -n2, -n3 ... is added).
+   -OpenSslPath <path>           OpenSSL (4.x preferred, 3.0 or newer works).
+   -Plan (-DryRun)               Check everything and show what would be made. No key, no certificate, no file.
+   -Version                      The version of this script and what the computer has (PowerShell, OpenSSL).
+   -Help, --help                 This help. The manual is docs\GenerateDocumentSigningCertificate-MANUAL.txt (HTML: html\GenerateDocumentSigningCertificate-MANUAL.html).
+
+ FILES  (name = docsign-<cn>-<ov|ev>-q1-<rsa3072 | p256 | p384 | p521>)
+   PFX           <name>.pfx (AES-256)   <name>-legacy.pfx (3DES / SHA-1)   key + leaf + chain, no root
+   certificate   <name>.crt (PEM)   <name>.cer (DER)   <name>.pub (public key, PEM)
+   private key   <name>.key (PKCS#8, PEM)   <name>.pk8 (PKCS#8, DER)
+   chain         <name>-chain.crt (intermediates)   <name>.pem (leaf + intermediates)
+   FULL CHAIN    <name>-fullchain.crt / .pem (leaf + intermediates + root, PEM)   <name>-fullchain.p7b (PKCS#7)
+   other         <name>.trust.txt (how Acrobat and Office trust the root, how to import the PFX)
+                 <name>.sha256 (SHA-256 of every file)   ca\root.crt  classic-root.crt  q1-root.crt  <issuer>.crt
+
+ EXAMPLES
+   Check first, nothing is made:
+     .\GenerateDocumentSigningCertificate.ps1 -Plan
+   OV, RSA 3072, two years:
+     .\GenerateDocumentSigningCertificate.ps1 -CommonName 'Budi Santoso' -Organization 'PT Makan Murah Bersama' -Country ID -Locality Surabaya -Email budi@makanmurah.co.id
+   EV, 390 days, Raksaka PKI:
+     .\GenerateDocumentSigningCertificate.ps1 -Pki raksaka -Type ev -JurisdictionCountry ID
+   ECDSA P-384, only the AES-256 PFX, password from a variable:
+     .\GenerateDocumentSigningCertificate.ps1 -Algorithm ECDSA -NoLegacyPfx -PfxPasswordEnv SIGNING_PFX_PASSWORD
+
+ EXIT CODE
+   0 = done, 1 = failed (nothing is left behind except what the message names).
+
+====================================================================================================
+ 7  WHAT WAS TESTED, WHAT WAS NOT
+====================================================================================================
+ Tested on Ubuntu 24.04, PowerShell 7.5, OpenSSL 3.0 with a throw-away PKI built like yours: OV and EV, RSA 3072 and 4096,
+ ECDSA P-256 / P-384 / P-521, -Email, -IncludeRoot, -NoLegacyPfx, the legacy PFX; every rejection rule (OV below 2 years,
+ EV above 390 days, above 3650, RSA 2048, P-192, sha1, Ed25519, -Type dv, a stray word). The certificates were read back
+ with OpenSSL and .NET (CA:false, key usage digitalSignature + nonRepudiation exactly, the two extended key usages
+ exactly, policies, signature, chain, both PFX files).
+ A PDF was signed with each PFX (RSA 3072 / 4096, P-256 / P-384 / P-521, and the legacy PFX) with pyHanko: without the
+ root the signature is intact and NOT trusted; with the root it is valid and trusted; after one changed byte it is no
+ longer intact.
+ NOT tested: Adobe Acrobat, Word / Excel / PowerPoint and Windows themselves (pyHanko is not Adobe), your real PKI and its
+ real intermediates, OpenSSL 4. Sign one test PDF and one test Word file with the real certificate before you hand it out.
+====================================================================================================
+ Author: Nicko Satria Utama  Company: Agantra Inovatif OU (NextMantra)  Email: nicko@nextmantra.com
+====================================================================================================

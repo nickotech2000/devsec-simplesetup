@@ -63,9 +63,9 @@
                           flashes. It hides nothing: the output is read and printed by the script.
    persistence (3)        linux\Install-DevEnvironment.sh puts the PATH of OpenSSL 4 in ~/.profile
                           and ~/.bashrc, in a marked block that is shown and can be removed.
- RESULT for 7.10.3, the two scripts added in 7.10 (GenerateDatabaseCertificate.ps1,
- GenerateEvidenceCertificate.ps1; audit run on both files):
-   hidden-window (3 and 2)  CreateNoWindow on the helper process that runs openssl and 7-Zip, for the
+ RESULT for 7.10.4, the three scripts added in 7.10 (GenerateDatabaseCertificate.ps1,
+ GenerateEvidenceCertificate.ps1, GenerateDocumentSigningCertificate.ps1; audit run on all files):
+   hidden-window (3, 2 and 2)  CreateNoWindow on the helper process that runs openssl and 7-Zip, for the
                             same reason as above. Every other pattern: 0. Host: nextmantra.com only.
    Things to know (not malware patterns, but they matter for security):
    * GenerateDatabaseCertificate.ps1 gives the zip password to 7-Zip on its command line (-p...) for
