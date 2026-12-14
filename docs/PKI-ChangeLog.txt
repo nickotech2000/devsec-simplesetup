@@ -1,7 +1,7 @@
 ====================================================================================================
  AGANTRA INOVATIF ENTERPRISE PKI  -  CHANGE LOG
 ====================================================================================================
- Version : 7.9.13                       Updated: 2026-11-10
+ Version : 7.10.3                       Updated: 2026-12-14
  Author  : Nicko Satria Utama   Company: Agantra Inovatif OU (NextMantra)
  Email   : nicko@nextmantra.com
  What    : what changed in each version, newest first. The reasons are the numbered decisions in
@@ -19,6 +19,38 @@
  Start with   : Read the top entry.
  Words        : GLOSSARY.txt (technical terms), GLOSSARY-ENGLISH.txt (everyday English words)
 ----------------------------------------------------------------------------------------------------
+
+  7.10.3  2026-12-14  REVISION (revision +1)
+    * New: GenerateEvidenceCertificate.ps1. One signing ("evidence") leaf certificate for user consent and
+      for data sent over an untrusted network: leaf (CA:false); OV valid at least 2 years or EV at least
+      390 days; RSA 3072+ (default) or ECDSA P-256 / P-384 (default) / P-521; SHA-256 or stronger;
+      key usage digitalSignature + nonRepudiation (critical, always both); NO extended key usage (not Server
+      Authentication, Client Authentication, Time Stamping or OCSP Signing). -Pki chooses the root route
+      (agantra, raksaka). Named by the company policy OID of the level (-PolicyOid to choose another).
+      Files in leafcerts\evidence\<name>\: .crt .cer .pub .key .pk8 .pfx .pem -chain.crt
+      -fullchain.crt/.pem/.p7b (leaf + intermediates + root) .trust.txt .sha256 ca\. The PFX holds key +
+      leaf + chain, not the root; the SHA-256 of the root is printed and saved for
+      Network:PrivatePki:TrustedRootSha256.
+    * An address you start (-Country -State -Locality -Street -PostalCode) is not completed from the
+      profile cnf, and with -Organization the contact of the profile is not used (a certificate of
+      PT Makan Murah had ST=Tallinn and the Agantra contact). Evidence script only; the database
+      script still completes them (see 7.10.2).
+    * GenerateDatabaseCertificate.ps1: -Version / --version; -Help now names the manual (it named an
+      HTML file that does not exist); an unquoted value with spaces ("-Organization PT Makan Murah")
+      is reported as "Unexpected word(s)" and no longer lands in -Label.
+    * Docs: GenerateEvidenceCertificate-MANUAL (new), GenerateDatabaseCertificate-MANUAL (help text),
+      GenerateLeafCertificate-MANUAL (related manuals), START-HERE, README, SECURITY-AUDIT,
+      VERSION-INFO, html.
+
+  7.10.2  2026-12-01  MINOR (minor +1, revision 2)
+    * New: GenerateDatabaseCertificate.ps1. Server, client and cluster-node certificates for PostgreSQL,
+      MySQL, MariaDB, MongoDB, Redis, SQL Server and Oracle (and a generic target) in one
+      password-protected zip with the CA chain and a README with the install and login steps.
+      RSA 3072+ only, SHA-256+, key usage digitalSignature + keyEncipherment, OV at least 5 years,
+      EV at most 390 days, -Pki chooses agantra or raksaka. Output: leafcerts\database\.
+    * Tested with real logins: PostgreSQL (certificate login), MariaDB (REQUIRE X509), Redis (TLS).
+      NOT tested: MongoDB, SQL Server, Oracle, MySQL logins, Windows.
+    * Docs: GenerateDatabaseCertificate-MANUAL (new), README, html.
 
   7.9.13  2026-11-10  REVISION (revision +1)
     * A PKI folder that was renamed (pki-default-01 -> pki-agantra-01) or moved (another drive,

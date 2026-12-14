@@ -1,7 +1,7 @@
 ====================================================================================================
  GenerateDatabaseCertificate.ps1  -  USER MANUAL
 ====================================================================================================
- Agantra Inovatif Enterprise PKI - TLS and login certificates for databases     Version 7.10.2     2026-12-01
+ Agantra Inovatif Enterprise PKI - TLS and login certificates for databases     Version 7.10.3     2026-12-14
  Author : Nicko Satria Utama, Agantra Inovatif OU (NextMantra)  <nicko@nextmantra.com>
 
  READ THIS FIRST
@@ -18,7 +18,9 @@
    pki_setup-MANUAL.txt                 build the PKI first
    PkiProfiles-MANUAL.txt               the <name>_pki.cnf profile (agantra, raksaka)
    Install-DevEnvironment-MANUAL.txt    installs 7-Zip and OpenSSL on a development laptop
- Help in the terminal:   .\GenerateDatabaseCertificate.ps1 -Help
+ Help in the terminal:   .\GenerateDatabaseCertificate.ps1 -Help     (or --help)
+ Version report:         .\GenerateDatabaseCertificate.ps1 -Version  (or --version)
+ HTML version of this manual: html\GenerateDatabaseCertificate-MANUAL.html
 
  CONTENTS
     1  Decisions built into the script        4  What the zip holds
@@ -162,7 +164,8 @@
  OTHER
    -OpenSslPath <path>       OpenSSL (4.x preferred, 3.0 or newer works).
    -Plan (-DryRun)           Check everything and show what would be made. No key, no certificate, no file.
-   -Help, --help             This help (an HTML version is in docs\GenerateDatabaseCertificate-help.html).
+   -Version                  The version of this script and what the computer has (PowerShell, OpenSSL, 7-Zip).
+   -Help, --help             This help. The manual is docs\GenerateDatabaseCertificate-MANUAL.txt (HTML: html\GenerateDatabaseCertificate-MANUAL.html).
 
  EXAMPLES
    PostgreSQL with defaults (OV, RSA 3072, localhost, user postgres):

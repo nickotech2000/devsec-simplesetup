@@ -5,7 +5,7 @@
 # Company: Agantra Inovatif OÜ (NextMantra)
 # Email  : nicko@nextmantra.com
 # ============================================================
-# GenerateDatabaseCertificate.ps1   7.10.2
+# GenerateDatabaseCertificate.ps1   7.10.3
 #
 # Generates the TLS certificates a DATABASE needs and packs them into ONE password-protected zip:
 #   server certificate(s)      EKU serverAuth                     CN = host name (default localhost)
@@ -19,10 +19,11 @@
 # The zip goes to   leafcerts\database\   with a database-index.json for other projects.
 #
 # Run  .\GenerateDatabaseCertificate.ps1 -Help   (or --help)   for every parameter and examples.
+# Manual: docs\GenerateDatabaseCertificate-MANUAL.txt   (HTML: html\GenerateDatabaseCertificate-MANUAL.html)   Version report: -Version
 # Private PKI only: these certificates are for development and project use, not for public trust.
 # ============================================================
 
-[CmdletBinding()]
+[CmdletBinding(PositionalBinding = $false)]
 param(
     # ---- what ----
     [string]$Database = 'postgresql',
@@ -84,13 +85,14 @@ param(
     [Alias('DryRun')][switch]$Plan,
     [switch]$Force,
     [switch]$Help,
+    [switch]$Version,
     [Parameter(ValueFromRemainingArguments = $true)][string[]]$Rest = @()
 )
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
-$script:Version = '7.10.2'
+$script:ScriptVersion = '7.10.3'
 $script:ScriptRoot = $PSScriptRoot
 $script:Work = $null
 $script:Neutral = $null
@@ -134,7 +136,7 @@ $script:EvMaxDays = 390
 function Write-Banner {
     Write-Host ''
     Write-Host '============================================================' -ForegroundColor Cyan
-    Write-Host "GenerateDatabaseCertificate.ps1  $($script:Version)" -ForegroundColor Cyan
+    Write-Host "GenerateDatabaseCertificate.ps1  $($script:ScriptVersion)" -ForegroundColor Cyan
     Write-Host 'Database TLS certificates (server / client / cluster) in one zip' -ForegroundColor Cyan
     Write-Host 'Author : Nicko Satria Utama' -ForegroundColor Cyan
     Write-Host 'Company: Agantra Inovatif OÜ (NextMantra)' -ForegroundColor Cyan
@@ -158,12 +160,38 @@ function Fail {
 # HELP
 # ============================================================
 
+function Show-ToolVersion {
+    # -Version: who made the script, which version, and what the computer has (100 columns, like the other scripts)
+    param([string]$ScriptName, [string]$Purpose, [bool]$NeedSevenZip)
+    $rule = ('=' * 100); $dash = ('-' * 100)
+    $row = { param([string]$Label, [string]$Value) ' ' + $Label.PadRight(15) + ': ' + $Value }
+    $ssl = 'not found (give -OpenSslPath)'
+    try { $s = Find-OpenSsl -Explicit $OpenSslPath -FromTools (Get-ToolSetting -Section 'openssl' -Key 'Path' -Default ''); $sslVer = ($s.Text -split '\(')[0].Trim(); $ssl = "$sslVer   at $($s.Exe)" } catch { }
+    $lines = @($rule, " $ScriptName  -  VERSION", $rule)
+    $lines += & $row 'Script' "$ScriptName $($script:ScriptVersion)"
+    $lines += & $row 'What it does' $Purpose
+    $lines += & $row 'Author' 'Nicko Satria Utama, Agantra Inovatif OU (NextMantra)  <nicko@nextmantra.com>'
+    $lines += $dash
+    $lines += & $row 'PowerShell' "$($PSVersionTable.PSVersion)  ($($PSVersionTable.PSEdition))"
+    $lines += & $row 'Operating system' ([System.Runtime.InteropServices.RuntimeInformation]::OSDescription)
+    $lines += & $row 'OpenSSL' $ssl
+    if ($NeedSevenZip) {
+        $sz = 'not found (give -SevenZipPath)'
+        try { $sz = Find-SevenZip -Explicit $SevenZipPath } catch { }
+        $lines += & $row '7-Zip' $sz
+    }
+    $profiles = @(Get-ProfileList | ForEach-Object { $_.Name })
+    $lines += & $row 'PKI profiles' $(if ($profiles.Count) { $profiles -join ', ' } else { '(no *_pki.cnf next to the script)' })
+    $lines += $rule
+    Write-Host ($lines -join "`n")
+}
+
 function Show-DbHelp {
     $dbList = ($script:Databases.Keys | ForEach-Object { $_ }) -join ', '
     $userTable = ($script:Databases.GetEnumerator() | ForEach-Object { '      {0,-11} {1,-9}  {2}' -f $_.Key, $_.Value.DefaultUser, $_.Value.Note }) -join "`n"
     @"
 ============================================================
- GenerateDatabaseCertificate.ps1  $($script:Version)
+ GenerateDatabaseCertificate.ps1  $($script:ScriptVersion)
  Database TLS certificates in one password-protected zip
  Author : Nicko Satria Utama
  Company: Agantra Inovatif OÜ (NextMantra)
@@ -236,7 +264,8 @@ ZIP
 OTHER
   -OpenSslPath <path>       OpenSSL (4.x preferred, 3.0 or newer works).
   -Plan (-DryRun)           Check everything and show what would be made. No key, no certificate, no file.
-  -Help, --help             This help (an HTML version is in docs\GenerateDatabaseCertificate-help.html).
+  -Version                  The version of this script and what the computer has (PowerShell, OpenSSL, 7-Zip).
+  -Help, --help             This help. The manual is docs\GenerateDatabaseCertificate-MANUAL.txt (HTML: html\GenerateDatabaseCertificate-MANUAL.html).
 
 EXAMPLES
   PostgreSQL with defaults (OV, RSA 3072, localhost, user postgres):
@@ -1354,7 +1383,7 @@ function New-ReadmeText {
         { $_ -in 'mysql', 'mariadb' } { $extra = "  (the .key files are in the traditional 'RSA PRIVATE KEY' format, which every MySQL and MariaDB build reads)`n" }
     }
     $map = @{
-        DISPLAY = $(if ($Meta.Database -eq 'generic' -and $Meta.Label) { $Meta.Label } else { $db.Display }); DATE = $Meta.Date; VERSION = $script:Version
+        DISPLAY = $(if ($Meta.Database -eq 'generic' -and $Meta.Label) { $Meta.Label } else { $db.Display }); DATE = $Meta.Date; VERSION = $script:ScriptVersion
         DATABASE = $Meta.Tag; LEVEL = $Meta.Level.ToUpperInvariant(); KEYSIZE = $Meta.KeySize; HASH = $Meta.Hash.ToUpperInvariant()
         NOTBEFORE = $Meta.NotBefore.ToString('yyyy-MM-dd HH:mm') + ' UTC'; NOTAFTER = $Meta.NotAfter.ToString('yyyy-MM-dd HH:mm') + ' UTC'; DAYS = $Meta.Days
         ISSUER = $Meta.IssuerCn; ISSUERID = $Meta.IssuerId; PROFILE = $Meta.Profile; PKIFOLDER = $Meta.PkiFolder
@@ -1381,7 +1410,7 @@ function New-ReadmeText {
 function New-ManifestText {
     param($Meta, $Certs, [string]$Root)
     $sb = [System.Text.StringBuilder]::new()
-    [void]$sb.AppendLine("MANIFEST   GenerateDatabaseCertificate.ps1 $($script:Version)   $($Meta.Date)")
+    [void]$sb.AppendLine("MANIFEST   GenerateDatabaseCertificate.ps1 $($script:ScriptVersion)   $($Meta.Date)")
     [void]$sb.AppendLine("Database $($Meta.Tag)   $($Meta.Level.ToUpperInvariant())   RSA $($Meta.KeySize)   $($Meta.Hash)   issuer $($Meta.IssuerCn)")
     [void]$sb.AppendLine('SHA-256 of every file in the zip (except this one and README.txt):')
     [void]$sb.AppendLine('')
@@ -1479,7 +1508,8 @@ function Invoke-DbCertMain {
     # ---------------- help ----------------
     $helpWords = @($Rest | Where-Object { $_ -match '^(--help|-h|/\?|-\?|/h|--h)$' })
     if ($Help -or $helpWords.Count -gt 0) { Show-DbHelp; return 0 }
-    if (@($Rest).Count -gt 0) { Fail "Unknown argument(s): $($Rest -join ' '). Run  .\GenerateDatabaseCertificate.ps1 -Help  for the parameters." }
+    if ($Version -or @($Rest | Where-Object { $_ -match '^(--version|-v)$' }).Count -gt 0) { Show-ToolVersion -ScriptName 'GenerateDatabaseCertificate.ps1' -Purpose 'Database TLS certificates (server / client / cluster) in one password-protected zip' -NeedSevenZip $true; return 0 }
+    if (@($Rest).Count -gt 0) { Fail "Unexpected word(s): $($Rest -join ' ').`nA value with spaces needs quotes, for example  -Organization 'PT Makan Murah Bersama'  (several values: -User a,b,c).`nRun  .\GenerateDatabaseCertificate.ps1 -Help  for the parameters." }
 
     Write-Banner
 
@@ -1661,7 +1691,7 @@ function Invoke-DbCertMain {
     # ---------------- index for other projects (no keys, no passwords) ----------------
     $entry = [ordered]@{
         zip = $zipName; sha256 = $zipSha; bytes = (Get-Item -LiteralPath $zipPath).Length; created = (Get-Date).ToString('yyyy-MM-ddTHH:mm:sszzz')
-        generator = "GenerateDatabaseCertificate.ps1 $($script:Version)"
+        generator = "GenerateDatabaseCertificate.ps1 $($script:ScriptVersion)"
         database = $dbKey; label = $(if ($Label) { $tag } else { $null }); validation = $level; algorithm = 'RSA'; keySize = $KeySize; hash = $hash; days = $Days
         profile = $prof.Name; pkiFolder = $folder.Name; issuer = $cas.Issuer.CommonName; issuerSha256 = $cas.Issuer.Thumbprint.ToLowerInvariant(); rootSha256 = $cas.Root.Thumbprint.ToLowerInvariant()
         passwordProtected = $true
@@ -1702,8 +1732,8 @@ exit $exitCode
 # SIG # Begin signature block
 # MIJEJwYJKoZIhvcNAQcCoIJEGDCCRBQCAQExDzANBglghkgBZQMEAgEFADB5Bgor
 # BgEEAYI3AgEEoGswaTA0BgorBgEEAYI3AgEeMCYCAwEAAAQQH8w7YFlLCE63JNLG
-# KX7zUQIBAAIBAAIBAAIBAAIBADAxMA0GCWCGSAFlAwQCAQUABCBRPK1Po4VlQyKF
-# FJmCiWAKacSQZRC/2JIb1r2XUlQTTqCCPIIwggWNMIIEdaADAgECAhAOmxiO+dAt
+# KX7zUQIBAAIBAAIBAAIBAAIBADAxMA0GCWCGSAFlAwQCAQUABCAPN/mjWSQqkUr1
+# YiBEYfX04iCkMptccQTJe2buLXdtAqCCPIIwggWNMIIEdaADAgECAhAOmxiO+dAt
 # 5+/bUOIIQBhaMA0GCSqGSIb3DQEBDAUAMGUxCzAJBgNVBAYTAlVTMRUwEwYDVQQK
 # EwxEaWdpQ2VydCBJbmMxGTAXBgNVBAsTEHd3dy5kaWdpY2VydC5jb20xJDAiBgNV
 # BAMTG0RpZ2lDZXJ0IEFzc3VyZWQgSUQgUm9vdCBDQTAeFw0yMjA4MDEwMDAwMDBa
@@ -2034,34 +2064,34 @@ exit $exitCode
 # SIb3DQEJARYUbmlja29AbmV4dG1hbnRyYS5jb20xFzAVBgNVBBQMDigrMzcyKTUz
 # MTk0MDE5AhAwvq1YTuztUACf+K4JGV7JMA0GCWCGSAFlAwQCAQUAoIGEMBgGCisG
 # AQQBgjcCAQwxCjAIoAKAAKECgAAwGQYJKoZIhvcNAQkDMQwGCisGAQQBgjcCAQQw
-# HAYKKwYBBAGCNwIBCzEOMAwGCisGAQQBgjcCARUwLwYJKoZIhvcNAQkEMSIEID2W
-# EQlUXQQaRe4vZsd5d9di7FDY8+XhO6XPnsFg38VBMA0GCSqGSIb3DQEBAQUABIIC
-# AI8CeVkp1f+LDyB+/ZZI464EXPZzq87Qvf8PIb0N0g9R+RpXSuPuJ5eS/QnixCAp
-# Xbgl2SWiMHBT/mEe+kYlr/4BnI5AwOYI0G1pDiikCm+YV+KdrS4ApeceAF3MW1AZ
-# pNhtt76BjRlLY+YJJ56+Yh4GqrQO7tTinKTpbLaSPPgQv4PY0VLF0iva7Hk0q06R
-# kkGT8S8qvjowyK1CmJY8IoEjGNok+BPlGopXAaJR69UnOs6DhMpXhrB66dKOLid2
-# auxFfPhFEnetEK2xxJf2t7CchvQRfsTbjbUx4NL9Qg1zYlVgXooEpPnebSdZ6+4z
-# tPF+XeaHyDhq9Q1piqgZRDjE2xsRw1Zd4UJWhjwA6hWWpqy7JmHCgb2fW3XRALcH
-# powLragXz5fTrxRDQJljXxnF6+gi04+A8bipd7TRDy2+HFJWuVCcafHvHRdSgmad
-# VEuwGtWS3STAXmx87IarYJc2b2AfdrBEMPxkDWZZEnWsH9DGvihVg/2mCVHEiT6D
-# RxJ7USJQIobDk/hm/ly3/a9CX8WJRyvLCToecYx1CKgX7yha7Mboh2XTRM4fzKQE
-# uGaChAaFbgKAcFvBLGilnJ0vtylWwF4s60TCrWdN+FooJsbD8djV++tl3c6OKPIp
-# vwc3BDMbRssbu+/vkxTKND6DfzfdbDe8s4fRupJ06L92oYIDJjCCAyIGCSqGSIb3
+# HAYKKwYBBAGCNwIBCzEOMAwGCisGAQQBgjcCARUwLwYJKoZIhvcNAQkEMSIEIIoC
+# ZZ/iAc5lSai2MY/mFrhpeAtTlFZfJ7JtpizuTtLmMA0GCSqGSIb3DQEBAQUABIIC
+# AC9K54gEcbiOBFQQCXrMicSfPVRDeOixLZgaimoOb2hZWGn2DzuLPAawBx65wMd8
+# 3nRKzFIj5cs94LNdnsSDGeahtME85MEY3lXkJPvDbAxkpHLxlC9hh74ixyINIMpg
+# Mp4daPd9/x7RKF+ZjE8OXal/cErZz7nnylvqPvLkwI4oDP8ZEpXecOYeu0FUdIlB
+# lHlcPRJ5dq2lR0In7SaOZIYFUeSpr1WBQxvc74e943MI+kAcoOD/0nCnh14vQKD8
+# JLgK9ldjPyCHF3H2DLDKXMug+zgGWpt1aBvonlBqTmiKN30nw2Ad1mRFYYfaEVgG
+# yvUf/8nQg+RppduBnIOMD41nRHagYGMfrrwGkCfsvGx7xxqzahbr6mwkgxs2LEI4
+# lgAaB3TLCOjaMG5SyKDjCUae5Uz0WQBHvDsWn3QdI5P1aThsDFM6CHv9LGMbF5t7
+# UgWiawZIEAUSrE/Ghyece/qARfjfXPAZIlQla2O1vD5d7nZaZNJfy1SMxUzvhIVP
+# 1PzB2WvNJ+AgSzMuOq3m3XAPva+2SH3cHxYKm5NlmfgvQoBEVZsREh9q3HtPh0bM
+# eQR/wQyU0kKDvuyxJTY7oBmUWiB1vpz6FPIBpwykzStY8EHqYaeb/a/cKYRYDDC1
+# 0xSypq0iGD/+8kdCQoXO90PTRS/f30YFdzGvoVbhjVPjoYIDJjCCAyIGCSqGSIb3
 # DQEJBjGCAxMwggMPAgEBMH0waTELMAkGA1UEBhMCVVMxFzAVBgNVBAoTDkRpZ2lD
 # ZXJ0LCBJbmMuMUEwPwYDVQQDEzhEaWdpQ2VydCBUcnVzdGVkIEc0IFRpbWVTdGFt
 # cGluZyBSU0E0MDk2IFNIQTI1NiAyMDI1IENBMQIQCE/cM09+RU7bww+P+ZIYNTAN
 # BglghkgBZQMEAgEFAKBpMBgGCSqGSIb3DQEJAzELBgkqhkiG9w0BBwEwHAYJKoZI
-# hvcNAQkFMQ8XDTI2MTIwMTA1MjI1MVowLwYJKoZIhvcNAQkEMSIEIEcvFRk+i+Hd
-# T9rLbYJtO9DWSJlAnEiy6Jdyu4EI2oPEMA0GCSqGSIb3DQEBAQUABIICAFsxJS43
-# IA6t4kLwx5jdkXbsOK2Sl96hb3R9BmDQKJE+as1ce4871zSjaXczdd2DKtrLy+cR
-# /RcRBZYTmcSfRjJJfEusbt2fpIP/YosqzZGe5otmNhz77xPd74Ksfss+rVtRfpES
-# ic2PD/nvlKrQQ/qEHaT3QPDeqJXmd6ZKpeO75F8Baq8IwOkXptllApqFsMfq0j7z
-# 7IuLdqF0ItYsyWCB/Ky8W7r85Z4PxETLPHL8Pim9+hyBQO/Ifs/fQmfk3zyR81f8
-# BYYK2mvfWNICajfttzO+15a3oux2cyrAZUgKKo77VV1PPTCR32V8s4RZJEU4csVn
-# TTFGdxpe8C/KY69q/KRVMVrhqLOIU2fIeeXOMIEnh4wFD6pcinqmil2S069RJmC3
-# OzUe1ouYSPgUrxbKgFZ/uDxFPvJ7Bxgsd7l5WuWhtCdo6ggExm0aqnvPmjSPbrjn
-# DvjFBjIbuY/UDXSIaHm8KC24dC30kiX8fa5iUzziXfztOyfqwd0y1dBcIUSWQho7
-# +lyDtx55PaL1S0lR8eTyMkllGVgMRzbVkUJ7XE4n37ocqhKtCo444NFhecJnejgZ
-# bidrE2KqG0gPuhRyG28+bsbETxcIHswEyweOryuN8qZNw3WwB7LBIbThvUjI9+bQ
-# b1kwQ1lggqbaSWKfpVw7Y+0u0sSfOKpa+XGE
+# hvcNAQkFMQ8XDTI2MTIxNDEyMTEyMFowLwYJKoZIhvcNAQkEMSIEIH6gH1mPnKxE
+# xPoGT/+KKNcRvuefo74/l9Jn9kD1wxKcMA0GCSqGSIb3DQEBAQUABIICAAbqNzv0
+# DDp1TaJMqQ+jApU5/GhoC83R90qe9ZTEfWMVuLoECmWoPxYWiNP9EuLo3rDj8hm5
+# M4MbsNOc07StiZQ046cwV24bvwv/XhgiaplYDurMJ+D0nrzzkzcQADeAWpVeI0DP
+# +1HHb7PkbzfGZEtry8dwd07wvA9UqFpurQv2yPeg9zXt2ZTU9U4QeeSeGbCBkHBi
+# QeIgcYHk0v4KBZgbC1P/niY843gcFHnKR+F08G2B3Qid5eD/kEUMJfdPXbCoJL+b
+# tYPYSY6de0HXfUDg6DwiYx0JFCzMJFa4jifMYF1qyGDAUWQC6l1s7a5jFQEXeRH2
+# sQu/kdC7y1sg6nD7xgxc6KnHBmgRewwlkRt6qmakQ1Kgtd4/IX8rWhTLs2VNdyX/
+# ziE2AVupDqlrhto2qY6eF5v59vuOpaIADQ3S5oUcpTJq7PG2s9fHdDGzGPazRAhP
+# DCLEhbBDN4OpM4GeqTVpVOTULAVd0Nzwk3iHSjXNNlIbZYnaM9LqU3dNUiZSj7CU
+# wpszI9Whes8U3neCIR13j56nPIhLQDvTMjR6NJQxfesiDOP2kgXoa50fx1O9j4GN
+# Tvt7AfTq25rNq910SIYDadMSkHQZVIkOyYSg6hXQh6RTBGlUN0+nxMPMIuLT/Cvz
+# 28PHmIAK2GbAi6h8qcW/Lacq5sx92/n4MKHK
 # SIG # End signature block

@@ -2,7 +2,7 @@
  VERSION-INFO  -  USER MANUAL
 ====================================================================================================
  Agantra Inovatif Enterprise PKI - the version and system report of every script
- Version 7.9.13   2026-10-22
+ Version 7.10.3   2026-12-14
  Author : Nicko Satria Utama, Agantra Inovatif OU (NextMantra)  <nicko@nextmantra.com>
 
  READ THIS FIRST
@@ -139,6 +139,9 @@
  The report shows what is installed, not what a script will pick. Scripts choose their OpenSSL by
  pki_tools.cnf [openssl] Path or by PATH. Windows PowerShell 2.0 / 5.1 are listed but cannot run
  these scripts (PowerShell 7 is required).
+ GenerateDatabaseCertificate.ps1 and GenerateEvidenceCertificate.ps1 (7.10.x) answer -Version / --version
+ with a shorter report: script and version, PowerShell, operating system, OpenSSL, 7-Zip (database
+ script only) and the PKI profiles next to the script.
 
 ====================================================================================================
  9  WHAT WAS TESTED, WHAT WAS NOT

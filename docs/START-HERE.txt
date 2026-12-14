@@ -21,6 +21,10 @@
  I AM THE OWNER OF THE PKI
    Build it, issue certificates ... pki_setup-MANUAL.txt, GenerateLeafCertificate-MANUAL.txt
                                     (+ Person, Office365), PkiProfiles-MANUAL.txt (another company)
+   Database certificates .......... GenerateDatabaseCertificate-MANUAL.txt (PostgreSQL, MySQL, MariaDB,
+                                    MongoDB, Redis, SQL Server, Oracle; one password-protected zip)
+   Evidence (signing) certificate . GenerateEvidenceCertificate-MANUAL.txt (consent, data over an
+                                    untrusted network; nonRepudiation; not for TLS)
    Code signing certificates ...... GenerateCodeSigningCertificate-MANUAL.txt (Windows, Java,
                                     Android, Apple; OV / EV; .ps1 and the DevKit .sh)
    Sign what others send me ....... SignCsr-MANUAL.txt (servers, people, code: LEAF requests)

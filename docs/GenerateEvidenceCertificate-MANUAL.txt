@@ -1,0 +1,203 @@
+====================================================================================================
+ GenerateEvidenceCertificate.ps1  -  USER MANUAL
+====================================================================================================
+ Agantra Inovatif Enterprise PKI - evidence (signing) leaf certificate       Version 7.10.3     2026-12-14
+ Author : Nicko Satria Utama, Agantra Inovatif OU (NextMantra)  <nicko@nextmantra.com>
+
+ READ THIS FIRST
+----------------------------------------------------------------------------------------------------
+ What it is   : A script. It makes ONE signing certificate that an application uses to prove who signed or
+                sealed a record (evidence). It signs it with the Q1 OV or Q1 EV intermediate of your PKI.
+ Who reads it : Developers and administrators who run the application and the PKI.
+ You need     : The PKI from pki_setup.ps1 (classic, non-FIPS), PowerShell 7 and OpenSSL 3 or 4.
+ Start with   : Section 2 (first run), then section 3 (what the application needs).
+ Purpose      : User consent, and data sent over a network that is not secure: the certificate proves who agreed or sent.
+ Not for      : TLS servers, client login, time stamping, OCSP: use GenerateLeafCertificate.ps1 for those.
+----------------------------------------------------------------------------------------------------
+ Related manuals:
+   GenerateLeafCertificate-MANUAL.txt   the other leaf certificates (server, client, code signing, e-mail ...)
+   pki_setup-MANUAL.txt                 build the PKI first
+   PkiProfiles-MANUAL.txt               the <name>_pki.cnf profile (agantra, raksaka)
+ Help in the terminal:   .\GenerateEvidenceCertificate.ps1 -Help     (or --help)
+ Version report:         .\GenerateEvidenceCertificate.ps1 -Version  (or --version)
+ HTML version of this manual: html\GenerateEvidenceCertificate-MANUAL.html
+
+ CONTENTS
+    1  The rules the certificate follows        4  The files you get
+    2  First run, step by step                  5  Limits you must know
+    3  What the application needs               6  Options (the same text as -Help)
+                                                7  What was tested, what was not
+
+====================================================================================================
+ 1  THE RULES THE CERTIFICATE FOLLOWS
+====================================================================================================
+   Leaf          basicConstraints CA:false (critical). Never a CA.
+   Validity      OV: at least 2 years (731 days when the two years contain 29 February, else 730). EV: at least 390 days.
+                 Default = the minimum. At most 3650 days. The issuing CA must live longer than the certificate.
+   Key           RSA 3072 bits or more (3072, 4096, 8192; default 3072), or ECDSA P-256, P-384 or P-521 (default P-384:
+                 evidence is kept for years, and P-384 is signed with SHA-384).
+                 Nothing else: not RSA below 3072, not P-192, not Brainpool, not Ed25519.
+   Signature     SHA-256 or stronger (sha256, sha384, sha512). The signature is made by the RSA key of the
+                 issuing intermediate (sha256WithRSAEncryption ...) also when the key of the leaf is ECDSA.
+   Key usage     critical: digitalSignature + nonRepudiation. BOTH are always set (there is no switch to remove one).
+                 Never keyEncipherment, dataEncipherment, keyAgreement, keyCertSign, cRLSign.
+   Purposes      NO extended key usage at all. So it is not Server Authentication, not Client Authentication,
+                 not Time Stamping and not OCSP Signing.
+   Policy        The certificate carries the policy OIDs of the PKI (CA/B Forum OV 2.23.140.1.2.2 or EV
+                 2.23.140.1.1, the company OIDs of your IANA number, and the entries of [ custom_policies ]).
+                 It is NAMED by one of them: the company OID of the level (<PEN>.<arc>.2 for OV, .1 for EV) when the
+                 profile has a PEN, else the CA/B Forum OID. -PolicyOid chooses another one of its own policies.
+   PFX           The private key, the leaf and the chain (intermediate, Q1 root, classic root). The root is NOT
+                 inside: it is installed on the server. -IncludeRoot adds it.
+   Subject       Your parameters, then the profile cnf, then the issuing CA certificates. The OU of a CA names the
+                 CA's role and is never copied. No SAN, except the e-mail addresses of -Email.
+                 An address you start is not completed from the profile: give any of -Country -State -Locality
+                 -Street -PostalCode and the other address fields stay empty. Give -Organization and the contact
+                 (name, e-mail, phone) of the profile is NOT used; give -ContactName -ContactEmail -ContactPhone.
+
+====================================================================================================
+ 2  FIRST RUN, STEP BY STEP
+====================================================================================================
+   1  Check without making anything:
+          .\GenerateEvidenceCertificate.ps1 -Plan
+   2  Make the certificate (OV, RSA 3072, two years, PKI agantra):
+          .\GenerateEvidenceCertificate.ps1 -CommonName 'Makan Murah Evidence' -Organization 'PT Makan Murah Bersama' -Country ID -Locality Surabaya
+      You are asked for the PFX password. An empty answer makes a random one, shown once on the screen.
+   3  Other PKI, EV and ECDSA:
+          .\GenerateEvidenceCertificate.ps1 -Pki raksaka -Type ev -Algorithm ECDSA -Curve P-384
+   4  The files are in  leafcerts\evidence\<name>\ . evidence-index.json (no keys, no passwords) lists them.
+
+====================================================================================================
+ 3  WHAT THE APPLICATION NEEDS
+====================================================================================================
+   * The root of the private PKI (ca\root.crt) installed on the server as a trusted root.
+   * The SHA-256 of that root in the settings of the application:
+         "Network": { "PrivatePki": { "TrustedRootSha256": [ "<SHA-256 of root.crt, 64 hex digits>" ] } }
+     The script prints it, writes it into <name>.trust.txt and into evidence-index.json (trustedRootSha256).
+     It is the Enterprise Root of the chosen PKI: the root the chain ends in. Every -Pki has its own root and its own value.
+   * The PFX and its password.
+   * The commands for Windows and Linux are in <name>.trust.txt.
+
+====================================================================================================
+ 4  THE FILES YOU GET
+====================================================================================================
+   leafcerts\evidence\evidence-<cn>-<policy OID>-<rsa3072|p256|p384|p521>\      (one folder per certificate)
+      certificate   <name>.crt (PEM)   <name>.cer (DER, double-click in Windows)   <name>.pub (public key, PEM)
+      private key   <name>.key (PKCS#8, PEM)   <name>.pk8 (PKCS#8, DER, for Java)
+      PFX           <name>.pfx   key + leaf + intermediates (no root; -IncludeRoot adds it)
+      chain         <name>-chain.crt   the intermediates (Q1 intermediate, Q1 root, classic root), no leaf, no root
+                    <name>.pem         leaf + intermediates
+      FULL CHAIN    <name>-fullchain.crt and <name>-fullchain.pem   leaf + intermediates + ROOT (PEM, same content)
+                    <name>-fullchain.p7b                            the same certificates as PKCS#7 (Windows, Java)
+      trust         <name>.trust.txt   SHA-256 of the root for TrustedRootSha256, install commands
+      hashes        <name>.sha256      SHA-256 of every file here ("<hash>  <file>", check: sha256sum -c)
+      ca\           root.crt  classic-root.crt  q1-root.crt  <intermediate>.crt
+   The folder gets -n2, -n3 ... when it exists; -Force replaces it. -NoKeyFile leaves out .key and .pk8.
+   evidence-index.json in leafcerts\evidence lists every certificate (no keys, no passwords).
+
+====================================================================================================
+ 5  LIMITS YOU MUST KNOW
+====================================================================================================
+ - The .key file is not encrypted (the same as every other leaf generator). It has owner-only rights. Use -NoKeyFile
+   to keep the key in the PFX only.
+ - The PFX uses AES-256 (OpenSSL 3 and 4 default). Very old software needs -LegacyPfx (3DES / SHA-1).
+ - The PFX password is never written into the folder. -PasswordFile writes it on request.
+ - Without extended key usage a certificate is, by the X.509 rules, not restricted to a purpose. The application must
+   check the policy OID and the key usage itself, and must not accept this certificate for TLS.
+ - The certificates are for the private PKI. They are not trusted by the public.
+
+====================================================================================================
+ 6  OPTIONS (the same text as -Help)
+====================================================================================================
+ WHAT IT DOES
+   Issues one EVIDENCE leaf certificate from the Q1 (classic, non-FIPS) OV or EV intermediate of your PKI:
+     * a leaf (CA:false); OV valid at least 2 years, or EV valid at least 390 days
+     * RSA 3072 bits or more (default), or ECDSA P-256 / P-384 / P-521; signed with SHA-256 or stronger
+     * key usage digitalSignature + nonRepudiation (both always, critical); never encipherment, key agreement or cert signing
+     * NO extended key usage: not Server Authentication, not Client Authentication, not Time Stamping, not OCSP Signing
+     * the policy OID(s) of the PKI inside, and the certificate is NAMED by one of them
+     * a PFX with the private key, the leaf and the chain. The root is NOT in the PFX (it is installed on the server);
+       its SHA-256 is shown and saved for  Network:PrivatePki:TrustedRootSha256
+   Output:  leafcerts\evidence\<name>\      Private PKI only.
+
+ USAGE
+   .\GenerateEvidenceCertificate.ps1 [-Type ov|ev] [-Algorithm RSA|ECDSA] [options]
+   Nothing given = OV, RSA 3072, SHA-256, 2 years, PKI agantra.
+   Purpose: user consent and data sent over an untrusted network (evidence). Not for TLS or client login.
+
+ WHAT TO ISSUE
+   -Type ov|ev               OV (default) or EV: selects the Q1 OV or Q1 EV intermediate.
+   -CommonName <text>        Name of the certificate holder (CN). Default: "<Organization> Evidence".
+   -Email <mail,...>         Optional: e-mail address(es) in the SAN. No other SAN is ever added.
+   -PolicyOid <oid>          Which policy OID names the files. Default: the company OID of the PKI
+                             (1.3.6.1.4.1.<PEN>.<arc>.1 for EV, .2 for OV), else the CA/B Forum OV / EV OID.
+
+ WHICH PKI (the root route)
+   -Pki <profile>            agantra (default), raksaka, ...: the <profile>_pki.cnf next to the script.
+   -Release <n>              Release of that PKI (default: the latest).
+   -NoCaRevocationInfo       Use the NoCR family of that PKI.
+   -PkiRoot <folder>         One PKI folder, nothing else.
+
+ KEY, HASH, VALIDITY
+   -Algorithm RSA|ECDSA      Default RSA. Anything else is rejected.
+   -KeySize 3072|4096|8192   RSA only. Default 3072. Smaller is rejected.
+   -Curve P-256|P-384|P-521  ECDSA only. Default P-384 (recommended for evidence that is kept for years). Others are rejected.
+   -Hash sha256|sha384|sha512  Default: sha256 (RSA, P-256), sha384 (P-384), sha512 (P-521). Smaller is rejected.
+                             The signature on the certificate is made by the RSA key of the issuing CA (RSA + this hash).
+   -Days <n>                 OV: at least 2 years (730 or 731 days), default 2 years.
+                             EV: at least 390 days, default 390. At most 3650.
+
+ SUBJECT (empty = the profile cnf [ subject_ov ] / [ subject_ev ], then the issuing CA certificates)
+   -Organization -OrganizationalUnit (-OU) -Locality -State -Country -Street -PostalCode
+   -ContactName -ContactEmail -ContactPhone
+   EV also: -BusinessCategory -JurisdictionCountry -JurisdictionState -JurisdictionLocality -SerialNumber
+   Put values with spaces in quotes:  -Organization 'PT Makan Murah Bersama'
+
+ PFX AND FILES
+   -PfxPassword <securestring>   -PfxPasswordEnv <variable>   (asked when neither is given; an empty answer
+                                 makes a random password, shown once and not saved)
+   -PasswordFile <path>          Also write the PFX password to this file (never by default).
+   -IncludeRoot                  Put the root into the PFX too (default: no, the server has it). The -fullchain files always hold the root.
+   -LegacyPfx                    PFX with 3DES / SHA-1 for very old software.
+   -NoKeyFile                    Do not write the .key and .pk8 files (the key stays in the PFX only).
+   -OutputFolder <folder>        Default: leafcerts (next to the script). Files go to <folder>\evidence\<name>\.
+   -Force                        Replace a folder of the same name (otherwise -n2, -n3 ... is added).
+   -OpenSslPath <path>           OpenSSL (4.x preferred, 3.0 or newer works).
+   -Plan (-DryRun)               Check everything and show what would be made. No key, no certificate, no file.
+   -Version                      The version of this script and what the computer has (PowerShell, OpenSSL).
+   -Help, --help                 This help. The manual is docs\GenerateEvidenceCertificate-MANUAL.txt (HTML: html\GenerateEvidenceCertificate-MANUAL.html).
+
+ FILES  (name = evidence-<cn>-<policy OID>-<rsa3072 | p256 | p384 | p521>)
+   certificate   <name>.crt (PEM)   <name>.cer (DER)   <name>.pub (public key, PEM)
+   private key   <name>.key (PKCS#8, PEM)   <name>.pk8 (PKCS#8, DER, for Java)   <name>.pfx (key + leaf + chain, no root)
+   chain         <name>-chain.crt (intermediates, no leaf, no root)   <name>.pem (leaf + intermediates)
+   FULL CHAIN    <name>-fullchain.crt / .pem (leaf + intermediates + root, PEM)   <name>-fullchain.p7b (the same, PKCS#7)
+   other         <name>.trust.txt (root SHA-256 and the appsettings line)   <name>.sha256 (SHA-256 of every file)
+                 ca\root.crt  classic-root.crt  q1-root.crt  <issuer>.crt   the CA certificates
+   -NoKeyFile removes .key and .pk8 (the key stays in the PFX).
+
+ EXAMPLES
+   Check first, nothing is made:
+     .\GenerateEvidenceCertificate.ps1 -Plan
+   OV, RSA 3072, two years:
+     .\GenerateEvidenceCertificate.ps1 -CommonName 'Makan Murah Evidence' -Organization 'PT Makan Murah Bersama' -Country ID -Locality Surabaya
+   EV, ECDSA P-384, Raksaka PKI:
+     .\GenerateEvidenceCertificate.ps1 -Pki raksaka -Type ev -Algorithm ECDSA -Curve P-384
+   RSA 4096, SHA-384, 5 years, password from a variable:
+     .\GenerateEvidenceCertificate.ps1 -KeySize 4096 -Hash sha384 -Days 1826 -PfxPasswordEnv EVIDENCE_PFX_PASSWORD
+
+ EXIT CODE
+   0 = done, 1 = failed (nothing is left behind except what the message names).
+
+====================================================================================================
+ 7  WHAT WAS TESTED, WHAT WAS NOT
+====================================================================================================
+ Tested on Ubuntu 24.04, PowerShell 7.5, OpenSSL 3.0 with a throw-away PKI built like yours: OV and EV, RSA 3072 and
+ 4096, ECDSA P-256 / P-384 (default) / P-521, the subject rules for address and contact, the full-chain files (.crt .pem .p7b), .cer, .pk8, .pub, .sha256, -Email, -IncludeRoot, -NoKeyFile, -LegacyPfx, -PasswordFile,
+ -Force, the random password; the certificates were read back with OpenSSL and .NET (CA:false, key usage, no
+ extended key usage, policies, signature, chain, PFX with key and chain); every rejection rule.
+ NOT tested: Windows, your real PKI and its real intermediates, OpenSSL 4, your application (the check of
+ Network:PrivatePki:TrustedRootSha256 and of the policy OID). Run with -Plan on your real PKI first.
+====================================================================================================
+ Author: Nicko Satria Utama  Company: Agantra Inovatif OU (NextMantra)  Email: nicko@nextmantra.com
+====================================================================================================

@@ -2,7 +2,7 @@
  SECURITY-AUDIT  -  USER MANUAL
 ====================================================================================================
  Agantra Inovatif Enterprise PKI - are the scripts clean? What they do, how to check them
- Version 7.9.13   2026-10-22
+ Version 7.10.3   2026-12-14
  Author : Nicko Satria Utama, Agantra Inovatif OU (NextMantra)  <nicko@nextmantra.com>
 
  READ THIS FIRST
@@ -63,6 +63,20 @@
                           flashes. It hides nothing: the output is read and printed by the script.
    persistence (3)        linux\Install-DevEnvironment.sh puts the PATH of OpenSSL 4 in ~/.profile
                           and ~/.bashrc, in a marked block that is shown and can be removed.
+ RESULT for 7.10.3, the two scripts added in 7.10 (GenerateDatabaseCertificate.ps1,
+ GenerateEvidenceCertificate.ps1; audit run on both files):
+   hidden-window (3 and 2)  CreateNoWindow on the helper process that runs openssl and 7-Zip, for the
+                            same reason as above. Every other pattern: 0. Host: nextmantra.com only.
+   Things to know (not malware patterns, but they matter for security):
+   * GenerateDatabaseCertificate.ps1 gives the zip password to 7-Zip on its command line (-p...) for
+     the few seconds that the zip is made. Another user of the same computer could see it in the
+     process list. Use it on a computer you alone use. A zip cannot hide its file names: only the
+     content is encrypted.
+   * Both scripts write the private key as a PEM file (.key, owner-only rights) and in a PFX. The
+     evidence script has -NoKeyFile. The work folder in the temp directory is overwritten and
+     deleted at the end, also after an error.
+   * Neither script uses the network or installs anything. They sign through the issuing CA's own
+     database (index.txt, serial), like the other leaf generators.
  Hosts: only the CRL / OCSP / CA names of your PKI (*.nextmantra.internal), the public time stamp
  servers of DigiCert, Sectigo, GlobalSign, Entrust, SSL.com, Certum and Microsoft, github.com,
  api.github.com, 7-zip.org, repo1.maven.org (Sign-Code Java tools), the package sites of
@@ -143,6 +157,7 @@
  Tested: the static audit on Ubuntu 24.04 (all 125 script-like files), -VerifyAll with one PKI
  (PASSED, exit 0), SHA256SUMS creation. NOT tested: Bitdefender or any other antivirus program,
  -VerifyAll with several PKIs and with a damaged one, the Windows commands of section 5.
+ The two 7.10 scripts: the static audit on Ubuntu 24.04 (2 files). Not tested on Windows.
  A static audit finds patterns; it does not prove that a file is harmless.
 
 ====================================================================================================
