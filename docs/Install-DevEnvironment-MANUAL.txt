@@ -1,7 +1,7 @@
 ====================================================================================================
  Install-DevEnvironment  -  USER MANUAL
 ====================================================================================================
- Agantra Inovatif Enterprise PKI - developer bootstrap     Version 7.9.13   2026-10-22
+ Agantra Inovatif Enterprise PKI - developer bootstrap     Version 8.0.0    2026-12-31
  Author : Nicko Satria Utama, Agantra Inovatif OU (NextMantra)  <nicko@nextmantra.com>
  Scripts: Install-DevEnvironment.ps1 (Windows)   linux/Install-DevEnvironment.sh (Linux)
 
@@ -35,7 +35,7 @@
     7  OpenSSL on Linux: three sources         16  Platforms
     8  Look first: -Check / --check            17  What was tested, what was not
     9  Unblock and unlock; how the PKI         18  Other documents
-       scripts use these scripts
+       scripts use these scripts                19  Crypto libraries and versions (8.0.0)
 
 ====================================================================================================
  1  WHAT THE TWO SCRIPTS DO
@@ -105,13 +105,14 @@
  nginx             -                                  your nginx from your PPA (Ubuntu only)
  Git, Python       Git.Git,                           distribution packages (git; python3 + pip)
                    Python.PythonInstallManager
- Java (JDK)        Microsoft.OpenJDK.21 (+ JAVA_HOME,  openjdk-21-jdk-headless (else 17), RHEL /
+ Java (JDK)        Microsoft.OpenJDK.25, else .21 (+ JAVA_HOME,  openjdk-21-jdk-headless (else 17), RHEL /
                    bin folder on the machine Path)    SUSE java-21-openjdk-devel. keytool and
                                                       jarsigner for the code signing key stores
                                                       (GenerateCodeSigningCertificate -Format JKS)
  Go, NodeJS, PHP   GoLang.Go, OpenJS.NodeJS, PHP.PHP  golang / go, nodejs + npm, php-cli (SUSE:
                                                       php8-cli): best effort
- DotNet            Microsoft.DotNet.SDK.10 and .8     dotnet-sdk-10.0, else 9.0, else 8.0
+ DotNet            Microsoft.DotNet.SDK.11 and .10    dotnet-sdk-10.0, else 9.0, else 8.0 (the .sh twin
+                   (8.0.0; .8 is no longer installed)  is not changed in 8.0.0)
  PowerShell        Microsoft.PowerShell               the PowerShell GitHub release (checksum
                                                       verified) in /opt/microsoft/powershell, link
                                                       /usr/local/bin/pwsh
@@ -432,6 +433,24 @@
  VERSION-INFO.txt   (what -Version / --version prints)
  PrepareComputer-MANUAL.txt   PkiTransport-MANUAL.txt   pki_setup-MANUAL.txt   DevKit-MANUAL.txt
  PkiProfiles-MANUAL.txt (platform check)   GLOSSARY.txt   GLOSSARY-ENGLISH.txt
+====================================================================================================
+ 19  CRYPTO LIBRARIES AND VERSIONS (NEW IN 8.0.0, Install-DevEnvironment.ps1 only)
+====================================================================================================
+ Versions as found on 2026-12-31 (check again before you rely on them):
+   .NET        .NET 11 SDK is installed next to .NET 10 (LTS). .NET 11 was released on 10 November
+               2026 (standard support, 2 years). .NET 8 and .NET 9 reached end of support on 10
+               November 2026: they are not installed any more; an existing one is never removed.
+   Node.js     OpenJS.NodeJS = the latest release. Node.js 26 is an LTS line since October 2026.
+   Java        Microsoft OpenJDK 25 (LTS). If the winget package cannot be installed, 21 is tried.
+   OpenSSL     4.1.1 (1 December 2026) is the newest; 4.0.1 stays the MINIMUM. A version below 4.1.1
+               passes, with one WARN row "newer OpenSSL". Upgrade: winget upgrade FireDaemon.OpenSSL.
+   wolfSSL     NOT installed. It is a good second library (5.9 or newer, with wolfProvider) for
+               embedded and C projects that need ML-KEM, ML-DSA and a FIPS 140-3 module. The PKI
+               scripts do not use it. Build it per project (CMake, vcpkg).
+ The winget package names Microsoft.DotNet.SDK.11 and Microsoft.OpenJDK.25 follow the names of the
+ earlier versions. They were NOT run on Windows in this release: if winget does not know one, the
+ script logs a FAIL for that package and goes on with the next one.
+
 ====================================================================================================
  Author: Nicko Satria Utama  Company: Agantra Inovatif OU (NextMantra)  Email: nicko@nextmantra.com
 ====================================================================================================

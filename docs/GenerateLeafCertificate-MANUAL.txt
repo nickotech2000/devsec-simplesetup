@@ -1,7 +1,7 @@
 ====================================================================================================
  GenerateLeafCertificate.ps1  -  USER MANUAL
 ====================================================================================================
- Agantra Inovatif Enterprise PKI - leaf certificates          Version 7.9.13           2026-10-22
+ Agantra Inovatif Enterprise PKI - leaf certificates          Version 8.0.0            2026-12-31
  Author : Nicko Satria Utama, Agantra Inovatif OU (NextMantra)  <nicko@nextmantra.com>
 
  READ THIS FIRST
@@ -36,6 +36,7 @@
     7  Hash files                                 16  Limits you must know
     8  Where the files go                         17  All options
     9  Level and quadrant                         18  What was tested, what was not
+                                                  19  ML-KEM certificates (new in 8.0.0)
 
 ====================================================================================================
  1  WHAT THE SCRIPT DOES
@@ -466,9 +467,10 @@
  Group                  Options
  ---------------------  --------------------------------------------------------------------
  Level and quadrant     -DV -OV -EV  -Classic -Quantum -FIPS
- Purposes               -AllPurposes -ExcludePurpose -Purpose
+ Purposes               -AllPurposes -ExcludePurpose -Purpose (also EmailKem TlsKem KemAny)
  Names                  -DnsName -IpAddress -EmailAddress -CommonName -AddDevelopmentSAN
- Keys                   -KeyType -KeyBits -Curve -PqcAlgorithm -Hash -Days
+ Keys                   -KeyType (RSA ECDSA MLDSA MLKEM) -KeyBits -Curve -PqcAlgorithm
+                        -KemAlgorithm -Hash -Days
  Policies               -Policy -CpsUrl -CpsUrlEv
  Subject                -Organization -OrganizationalUnit -Country -State -Locality -Street
                         -PostalCode -Serial -BusinessCategory -Jurisdiction* -Duns -Contact*
@@ -504,3 +506,61 @@
    * The server settings of tls-guidance.txt in your nginx, Apache or Kestrel versions.
    * Windows Server 2022 and Windows 11 behaviour. Only simulated with test switches.
    * RHEL-family and SUSE shells for the .sh twin.
+
+====================================================================================================
+ 19  ML-KEM CERTIFICATES (NEW IN 8.0.0)
+====================================================================================================
+ WHAT IT IS.  ML-KEM (FIPS 203) is a post-quantum key ENCAPSULATION method. A sender uses the public
+ key in the certificate to wrap a secret; only the owner of the private key can open it. An ML-KEM
+ key cannot sign. So an ML-KEM certificate is for ENCRYPTION, never for signing. The certificate
+ itself is still SIGNED by a CA, and that CA can be any of the four quadrants:
+
+     Q1  Classic          issuer key RSA      ML-KEM leaf signed with sha256WithRSA
+     Q2  Classic FIPS     issuer key ECDSA    ML-KEM leaf signed with ecdsa-with-SHA384
+     Q3  Quantum          issuer key ML-DSA   ML-KEM leaf signed with ML-DSA
+     Q4  Quantum FIPS     issuer key ML-DSA   ML-KEM leaf signed with ML-DSA (FIPS provider)
+
+ THREE PURPOSES (use -Purpose; ONE per run; never mixed with other purposes; never in the default set)
+   EmailKem   S/MIME and CMS encryption (RFC 9936, KEMRecipientInfo). EKU emailProtection.
+              Needs -EmailAddress.
+   TlsKem     TLS with KEM authentication. EXPERIMENTAL: it is not standardised. EKU serverAuth +
+              clientAuth. Needs -DnsName or -IpAddress. Not the same as the TLS key exchange
+              X25519MLKEM768: that one needs NO certificate and is switched on in the TLS library.
+   KemAny     Any other use: data encryption, key wrapping, secrets inside your own programs. No
+              extended key usage at all. Give -CommonName (or a name option).
+
+ OPTIONS
+   -KemAlgorithm mlkem512 | mlkem768 | mlkem1024     Default mlkem768. 512 is the lowest level.
+   -KeyType MLKEM                                    Optional; a KEM purpose already means it.
+   -KeyBits, -Curve and -PqcAlgorithm are refused with a KEM purpose. A signing purpose
+   (CodeSigning, TimeStamping, OcspSigning, DocumentSigning*) is refused.
+
+ EXAMPLES
+   .\GenerateLeafCertificate.ps1 -OV -Purpose EmailKem -EmailAddress ann@example.com
+   .\GenerateLeafCertificate.ps1 -OV -FIPS -Purpose EmailKem -EmailAddress ann@example.com
+   .\GenerateLeafCertificate.ps1 -OV -Quantum -FIPS -Purpose KemAny -CommonName "Key wrap 1" -KemAlgorithm mlkem1024
+
+ RULES THE SCRIPT ENFORCES
+   * Key usage is keyEncipherment only, critical (RFC 9935). Never digitalSignature.
+   * The validation after issue checks the key algorithm, the key usage and (KemAny) no EKU.
+   * The certificate is recorded in the database of its issuer (index.txt, serial, issued\), so
+     revocation, the CRL and OCSP treat it like every other leaf.
+   * No convert-formats.ps1 and no tls-guidance.txt for a KEM certificate; the folder holds
+     kem-guidance.txt (what it is for, how to encapsulate and decapsulate with openssl pkeyutl).
+
+ HOW IT IS ISSUED (why it is different).  "openssl ca" checks the signature of the request with the
+ key in the request. A KEM key cannot sign a request, so the script signs the request with a
+ throw-away ECDSA P-256 key (deleted at once), takes the ML-KEM public key with "openssl x509 -req
+ -force_pubkey", signs with the CA key, and writes the index.txt line and the next serial itself in
+ the format of "openssl ca". OpenSSL 3.5 or newer is needed for ML-KEM; this PKI needs 4.x.
+
+ WHAT DOES NOT WORK YET
+   * Windows (certlm.msc, CryptoAPI), Office and Outlook cannot import or use an ML-KEM key.
+   * Browsers, Schannel, nginx and Kestrel do not accept an ML-KEM server certificate.
+   * The CSR signing script cannot take an ML-KEM key. The Linux twin (.sh) has no ML-KEM.
+   Use it with OpenSSL 3.5+, Bouncy Castle, wolfSSL or the ML-KEM classes of .NET 10 / 11 and Java 24+.
+
+ TESTED (8.0.0): OpenSSL 3.5.4 on Linux with throw-away RSA, ECDSA and ML-DSA CAs: the issue code of
+ this script, the index.txt line, the serial, the certificate text, openssl verify -purpose
+ smimeencrypt, revocation and CRL, PFX export, and an encapsulate / decapsulate round trip. NOT
+ tested: the whole script on Windows or on OpenSSL 4, and any S/MIME client.

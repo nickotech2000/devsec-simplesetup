@@ -168,8 +168,8 @@ mark{background:#ffe58a;color:#000;padding:0 2px;border-radius:3px}
 <p class="crumb"><a href="index.html">Home</a> &rsaquo; Certificates</p>
 <h1>Leaf certificates</h1>
 <p class="lead">Make server, client, code-signing, e-mail and document-signing certificates.</p>
-<details class="toc"><summary>On this page</summary><ol><li class="l2"><a href="#read-this-first">READ THIS FIRST</a></li><li class="l2"><a href="#1-what-the-script-does">1  WHAT THE SCRIPT DOES</a></li><li class="l2"><a href="#2-the-words-you-need">2  THE WORDS YOU NEED</a></li><li class="l2"><a href="#3-before-you-start">3  BEFORE YOU START</a></li><li class="l2"><a href="#4-first-run-step-by-step">4  FIRST RUN, STEP BY STEP</a></li><li class="l2"><a href="#5-the-seven-certificates-purposes">5  THE SEVEN CERTIFICATES (PURPOSES)</a></li><li class="l3"><a href="#choose-which-purposes">CHOOSE WHICH PURPOSES</a></li><li class="l2"><a href="#6-the-files-you-get-formats">6  THE FILES YOU GET (FORMATS)</a></li><li class="l2"><a href="#7-hash-files">7  HASH FILES</a></li><li class="l2"><a href="#8-where-the-files-go">8  WHERE THE FILES GO</a></li><li class="l2"><a href="#9-level-and-quadrant">9  LEVEL AND QUADRANT</a></li><li class="l2"><a href="#10-subject-and-names">10  SUBJECT AND NAMES</a></li><li class="l2"><a href="#11-keys-hashes-and-validity">11  KEYS, HASHES AND VALIDITY</a></li><li class="l2"><a href="#12-revocation-switches-no-crl-no-ocsp">12  REVOCATION SWITCHES (NO CRL, NO OCSP)</a></li><li class="l2"><a href="#13-development-san">13  DEVELOPMENT SAN</a></li><li class="l2"><a href="#14-recipes-copy-and-paste">14  RECIPES, COPY AND PASTE</a></li><li class="l2"><a href="#15-problems-and-answers">15  PROBLEMS AND ANSWERS</a></li><li class="l2"><a href="#16-limits-you-must-know">16  LIMITS YOU MUST KNOW</a></li><li class="l2"><a href="#17-all-options">17  ALL OPTIONS</a></li><li class="l2"><a href="#18-what-was-tested-what-was-not">18  WHAT WAS TESTED, WHAT WAS NOT</a></li></ol></details>
-<div class="code"><pre> Agantra Inovatif Enterprise PKI - leaf certificates          Version 7.9.13           2026-10-22
+<details class="toc"><summary>On this page</summary><ol><li class="l2"><a href="#read-this-first">READ THIS FIRST</a></li><li class="l2"><a href="#1-what-the-script-does">1  WHAT THE SCRIPT DOES</a></li><li class="l2"><a href="#2-the-words-you-need">2  THE WORDS YOU NEED</a></li><li class="l2"><a href="#3-before-you-start">3  BEFORE YOU START</a></li><li class="l2"><a href="#4-first-run-step-by-step">4  FIRST RUN, STEP BY STEP</a></li><li class="l2"><a href="#5-the-seven-certificates-purposes">5  THE SEVEN CERTIFICATES (PURPOSES)</a></li><li class="l3"><a href="#choose-which-purposes">CHOOSE WHICH PURPOSES</a></li><li class="l2"><a href="#6-the-files-you-get-formats">6  THE FILES YOU GET (FORMATS)</a></li><li class="l2"><a href="#7-hash-files">7  HASH FILES</a></li><li class="l2"><a href="#8-where-the-files-go">8  WHERE THE FILES GO</a></li><li class="l2"><a href="#9-level-and-quadrant">9  LEVEL AND QUADRANT</a></li><li class="l2"><a href="#10-subject-and-names">10  SUBJECT AND NAMES</a></li><li class="l2"><a href="#11-keys-hashes-and-validity">11  KEYS, HASHES AND VALIDITY</a></li><li class="l2"><a href="#12-revocation-switches-no-crl-no-ocsp">12  REVOCATION SWITCHES (NO CRL, NO OCSP)</a></li><li class="l2"><a href="#13-development-san">13  DEVELOPMENT SAN</a></li><li class="l2"><a href="#14-recipes-copy-and-paste">14  RECIPES, COPY AND PASTE</a></li><li class="l2"><a href="#15-problems-and-answers">15  PROBLEMS AND ANSWERS</a></li><li class="l2"><a href="#16-limits-you-must-know">16  LIMITS YOU MUST KNOW</a></li><li class="l2"><a href="#17-all-options">17  ALL OPTIONS</a></li><li class="l2"><a href="#18-what-was-tested-what-was-not">18  WHAT WAS TESTED, WHAT WAS NOT</a></li><li class="l2"><a href="#19-ml-kem-certificates-new-in-8-0-0">19  ML-KEM CERTIFICATES (NEW IN 8.0.0)</a></li></ol></details>
+<div class="code"><pre> Agantra Inovatif Enterprise PKI - leaf certificates          Version 8.0.0            2026-12-31
  Author : Nicko Satria Utama, Agantra Inovatif OU (NextMantra)  &lt;nicko@nextmantra.com&gt;</pre></div>
 <h2 id="read-this-first">READ THIS FIRST<a class="anchor" href="#read-this-first" aria-label="Link to this section">#</a></h2>
 <div class="code"><pre> What it is   : A script. It makes the certificates that servers, people and programs use. It
@@ -199,7 +199,8 @@ mark{background:#ffe58a;color:#000;padding:0 2px;border-radius:3px}
     6  The files you get (formats)                15  Problems and answers
     7  Hash files                                 16  Limits you must know
     8  Where the files go                         17  All options
-    9  Level and quadrant                         18  What was tested, what was not</pre></div>
+    9  Level and quadrant                         18  What was tested, what was not
+                                                  19  ML-KEM certificates (new in 8.0.0)</pre></div>
 <h2 id="1-what-the-script-does">1  WHAT THE SCRIPT DOES<a class="anchor" href="#1-what-the-script-does" aria-label="Link to this section">#</a></h2>
 <p>A &quot;leaf&quot; is a certificate at the end of the chain. A server, a person or a program uses it. pki_setup.ps1 builds the CAs. This script uses an intermediate CA to sign leaves.</p>
 <p>One command makes SEVEN certificates, each in all file formats:</p>
@@ -483,9 +484,10 @@ mark{background:#ffe58a;color:#000;padding:0 2px;border-radius:3px}
 <div class="code"><pre> Group                  Options
  ---------------------  --------------------------------------------------------------------
  Level and quadrant     -DV -OV -EV  -Classic -Quantum -FIPS
- Purposes               -AllPurposes -ExcludePurpose -Purpose
+ Purposes               -AllPurposes -ExcludePurpose -Purpose (also EmailKem TlsKem KemAny)
  Names                  -DnsName -IpAddress -EmailAddress -CommonName -AddDevelopmentSAN
- Keys                   -KeyType -KeyBits -Curve -PqcAlgorithm -Hash -Days
+ Keys                   -KeyType (RSA ECDSA MLDSA MLKEM) -KeyBits -Curve -PqcAlgorithm
+                        -KemAlgorithm -Hash -Days
  Policies               -Policy -CpsUrl -CpsUrlEv
  Subject                -Organization -OrganizationalUnit -Country -State -Locality -Street
                         -PostalCode -Serial -BusinessCategory -Jurisdiction* -Duns -Contact*
@@ -506,11 +508,48 @@ mark{background:#ffe58a;color:#000;padding:0 2px;border-radius:3px}
    * TLS 1.3 handshakes with RSA, ECDSA P-384 FIPS and ML-DSA-65 FIPS leaves.
    * -Help runs; the manual and the help fit 100 columns.</pre></div>
 <p>NOT tested: * -InstallPfx and everything that touches the Windows certificate stores. * Windows part of the unblock (Unblock-File). * The server settings of tls-guidance.txt in your nginx, Apache or Kestrel versions. * Windows Server 2022 and Windows 11 behaviour. Only simulated with test switches. * RHEL-family and SUSE shells for the .sh twin.</p>
+<h2 id="19-ml-kem-certificates-new-in-8-0-0">19  ML-KEM CERTIFICATES (NEW IN 8.0.0)<a class="anchor" href="#19-ml-kem-certificates-new-in-8-0-0" aria-label="Link to this section">#</a></h2>
+<p>WHAT IT IS.  ML-KEM (FIPS 203) is a post-quantum key ENCAPSULATION method. A sender uses the public key in the certificate to wrap a secret; only the owner of the private key can open it. An ML-KEM key cannot sign. So an ML-KEM certificate is for ENCRYPTION, never for signing. The certificate itself is still SIGNED by a CA, and that CA can be any of the four quadrants:</p>
+<div class="code"><pre>     Q1  Classic          issuer key RSA      ML-KEM leaf signed with sha256WithRSA
+     Q2  Classic FIPS     issuer key ECDSA    ML-KEM leaf signed with ecdsa-with-SHA384
+     Q3  Quantum          issuer key ML-DSA   ML-KEM leaf signed with ML-DSA
+     Q4  Quantum FIPS     issuer key ML-DSA   ML-KEM leaf signed with ML-DSA (FIPS provider)</pre></div>
+<div class="code"><pre> THREE PURPOSES (use -Purpose; ONE per run; never mixed with other purposes; never in the default set)
+   EmailKem   S/MIME and CMS encryption (RFC 9936, KEMRecipientInfo). EKU emailProtection.
+              Needs -EmailAddress.
+   TlsKem     TLS with KEM authentication. EXPERIMENTAL: it is not standardised. EKU serverAuth +
+              clientAuth. Needs -DnsName or -IpAddress. Not the same as the TLS key exchange
+              X25519MLKEM768: that one needs NO certificate and is switched on in the TLS library.
+   KemAny     Any other use: data encryption, key wrapping, secrets inside your own programs. No
+              extended key usage at all. Give -CommonName (or a name option).</pre></div>
+<div class="code"><pre> OPTIONS
+   -KemAlgorithm mlkem512 | mlkem768 | mlkem1024     Default mlkem768. 512 is the lowest level.
+   -KeyType MLKEM                                    Optional; a KEM purpose already means it.
+   -KeyBits, -Curve and -PqcAlgorithm are refused with a KEM purpose. A signing purpose
+   (CodeSigning, TimeStamping, OcspSigning, DocumentSigning*) is refused.</pre></div>
+<div class="code cmd"><button type="button" class="copy" title="Copy"><span class="fa fa-copy" aria-hidden="true"></span><span class="tx">Copy</span></button><pre> EXAMPLES
+   .\GenerateLeafCertificate.ps1 -OV -Purpose EmailKem -EmailAddress ann@example.com
+   .\GenerateLeafCertificate.ps1 -OV -FIPS -Purpose EmailKem -EmailAddress ann@example.com
+   .\GenerateLeafCertificate.ps1 -OV -Quantum -FIPS -Purpose KemAny -CommonName &quot;Key wrap 1&quot; -KemAlgorithm mlkem1024</pre></div>
+<div class="code"><pre> RULES THE SCRIPT ENFORCES
+   * Key usage is keyEncipherment only, critical (RFC 9935). Never digitalSignature.
+   * The validation after issue checks the key algorithm, the key usage and (KemAny) no EKU.
+   * The certificate is recorded in the database of its issuer (index.txt, serial, issued\), so
+     revocation, the CRL and OCSP treat it like every other leaf.
+   * No convert-formats.ps1 and no tls-guidance.txt for a KEM certificate; the folder holds
+     kem-guidance.txt (what it is for, how to encapsulate and decapsulate with openssl pkeyutl).</pre></div>
+<p>HOW IT IS ISSUED (why it is different).  &quot;openssl ca&quot; checks the signature of the request with the key in the request. A KEM key cannot sign a request, so the script signs the request with a throw-away ECDSA P-256 key (deleted at once), takes the ML-KEM public key with &quot;openssl x509 -req -force_pubkey&quot;, signs with the CA key, and writes the index.txt line and the next serial itself in the format of &quot;openssl ca&quot;. OpenSSL 3.5 or newer is needed for ML-KEM; this PKI needs 4.x.</p>
+<div class="code"><pre> WHAT DOES NOT WORK YET
+   * Windows (certlm.msc, CryptoAPI), Office and Outlook cannot import or use an ML-KEM key.
+   * Browsers, Schannel, nginx and Kestrel do not accept an ML-KEM server certificate.
+   * The CSR signing script cannot take an ML-KEM key. The Linux twin (.sh) has no ML-KEM.
+   Use it with OpenSSL 3.5+, Bouncy Castle, wolfSSL or the ML-KEM classes of .NET 10 / 11 and Java 24+.</pre></div>
+<p>TESTED (8.0.0): OpenSSL 3.5.4 on Linux with throw-away RSA, ECDSA and ML-DSA CAs: the issue code of this script, the index.txt line, the serial, the certificate text, openssl verify -purpose smimeencrypt, revocation and CRL, PFX export, and an encapsulate / decapsulate round trip. NOT tested: the whole script on Windows or on OpenSSL 4, and any S/MIME client.</p>
 <nav class="pn" aria-label="Previous and next document"><a class="pv" href="PkiProfiles-MANUAL.html"><small>&larr; Previous</small>Profiles: PKI for another company</a><a class="nx" href="GenerateDatabaseCertificate-MANUAL.html"><small>Next &rarr;</small>Database certificates</a></nav>
 <p class="crumb">Made from GenerateLeafCertificate-MANUAL.txt by Build-HtmlDocs.ps1 7.9.13.</p>
 
 </div>
-<aside class="side" aria-label="On this page"><h2>On this page</h2><a href="#read-this-first">READ THIS FIRST</a><a href="#1-what-the-script-does">1  WHAT THE SCRIPT DOES</a><a href="#2-the-words-you-need">2  THE WORDS YOU NEED</a><a href="#3-before-you-start">3  BEFORE YOU START</a><a href="#4-first-run-step-by-step">4  FIRST RUN, STEP BY STEP</a><a href="#5-the-seven-certificates-purposes">5  THE SEVEN CERTIFICATES (PURPOSES)</a><a class="l3" href="#choose-which-purposes">CHOOSE WHICH PURPOSES</a><a href="#6-the-files-you-get-formats">6  THE FILES YOU GET (FORMATS)</a><a href="#7-hash-files">7  HASH FILES</a><a href="#8-where-the-files-go">8  WHERE THE FILES GO</a><a href="#9-level-and-quadrant">9  LEVEL AND QUADRANT</a><a href="#10-subject-and-names">10  SUBJECT AND NAMES</a><a href="#11-keys-hashes-and-validity">11  KEYS, HASHES AND VALIDITY</a><a href="#12-revocation-switches-no-crl-no-ocsp">12  REVOCATION SWITCHES (NO CRL, NO OCSP)</a><a href="#13-development-san">13  DEVELOPMENT SAN</a><a href="#14-recipes-copy-and-paste">14  RECIPES, COPY AND PASTE</a><a href="#15-problems-and-answers">15  PROBLEMS AND ANSWERS</a><a href="#16-limits-you-must-know">16  LIMITS YOU MUST KNOW</a><a href="#17-all-options">17  ALL OPTIONS</a><a href="#18-what-was-tested-what-was-not">18  WHAT WAS TESTED, WHAT WAS NOT</a></aside>
+<aside class="side" aria-label="On this page"><h2>On this page</h2><a href="#read-this-first">READ THIS FIRST</a><a href="#1-what-the-script-does">1  WHAT THE SCRIPT DOES</a><a href="#2-the-words-you-need">2  THE WORDS YOU NEED</a><a href="#3-before-you-start">3  BEFORE YOU START</a><a href="#4-first-run-step-by-step">4  FIRST RUN, STEP BY STEP</a><a href="#5-the-seven-certificates-purposes">5  THE SEVEN CERTIFICATES (PURPOSES)</a><a class="l3" href="#choose-which-purposes">CHOOSE WHICH PURPOSES</a><a href="#6-the-files-you-get-formats">6  THE FILES YOU GET (FORMATS)</a><a href="#7-hash-files">7  HASH FILES</a><a href="#8-where-the-files-go">8  WHERE THE FILES GO</a><a href="#9-level-and-quadrant">9  LEVEL AND QUADRANT</a><a href="#10-subject-and-names">10  SUBJECT AND NAMES</a><a href="#11-keys-hashes-and-validity">11  KEYS, HASHES AND VALIDITY</a><a href="#12-revocation-switches-no-crl-no-ocsp">12  REVOCATION SWITCHES (NO CRL, NO OCSP)</a><a href="#13-development-san">13  DEVELOPMENT SAN</a><a href="#14-recipes-copy-and-paste">14  RECIPES, COPY AND PASTE</a><a href="#15-problems-and-answers">15  PROBLEMS AND ANSWERS</a><a href="#16-limits-you-must-know">16  LIMITS YOU MUST KNOW</a><a href="#17-all-options">17  ALL OPTIONS</a><a href="#18-what-was-tested-what-was-not">18  WHAT WAS TESTED, WHAT WAS NOT</a><a href="#19-ml-kem-certificates-new-in-8-0-0">19  ML-KEM CERTIFICATES (NEW IN 8.0.0)</a></aside>
 </main>
 <footer class="foot"><div class="in">
 <div><p>Copyright 2026 by <a href="https://nextmantra.com" target="_blank" rel="noopener noreferrer">Agantra Inovatif OÜ</a></p>

@@ -168,8 +168,8 @@ mark{background:#ffe58a;color:#000;padding:0 2px;border-radius:3px}
 <p class="crumb"><a href="index.html">Home</a> &rsaquo; Computers</p>
 <h1>Developer environment</h1>
 <p class="lead">Install the developer tools (Windows and Linux).</p>
-<details class="toc"><summary>On this page</summary><ol><li class="l2"><a href="#read-this-first">READ THIS FIRST</a></li><li class="l2"><a href="#1-what-the-two-scripts-do">1  WHAT THE TWO SCRIPTS DO</a></li><li class="l2"><a href="#2-the-words-you-need">2  THE WORDS YOU NEED</a></li><li class="l2"><a href="#3-before-you-start">3  BEFORE YOU START</a></li><li class="l2"><a href="#4-quick-start">4  QUICK START</a></li><li class="l2"><a href="#5-components">5  COMPONENTS</a></li><li class="l2"><a href="#6-openssl-ready-and-stripped">6  OPENSSL: &quot;READY&quot; AND &quot;STRIPPED&quot;</a></li><li class="l2"><a href="#7-openssl-on-linux-three-sources">7  OPENSSL ON LINUX: THREE SOURCES</a></li><li class="l2"><a href="#8-look-first-check-check">8  LOOK FIRST: -Check / --check</a></li><li class="l2"><a href="#9-unblock-and-unlock-how-the-pki-scripts-use-these-scripts">9  UNBLOCK AND UNLOCK; HOW THE PKI SCRIPTS USE THESE SCRIPTS</a></li><li class="l2"><a href="#10-which-one-do-i-need">10  WHICH ONE DO I NEED?</a></li><li class="l2"><a href="#11-recipes-copy-and-paste">11  RECIPES, COPY AND PASTE</a></li><li class="l2"><a href="#12-problems-and-answers">12  PROBLEMS AND ANSWERS</a></li><li class="l2"><a href="#13-limits-you-must-know">13  LIMITS YOU MUST KNOW</a></li><li class="l2"><a href="#14-all-options">14  ALL OPTIONS</a></li><li class="l2"><a href="#15-exit-codes">15  EXIT CODES</a></li><li class="l2"><a href="#16-platforms">16  PLATFORMS</a></li><li class="l2"><a href="#17-what-was-tested-what-was-not">17  WHAT WAS TESTED, WHAT WAS NOT</a></li><li class="l2"><a href="#18-other-documents">18  OTHER DOCUMENTS</a></li><li class="l3"><a href="#pkiprofiles-manual-txt-platform-check-glossary-txt-glossary">PkiProfiles-MANUAL.txt (platform check)   GLOSSARY.txt   GLOSSARY-ENGLISH.txt</a></li></ol></details>
-<div class="code"><pre> Agantra Inovatif Enterprise PKI - developer bootstrap     Version 7.9.13   2026-10-22
+<details class="toc"><summary>On this page</summary><ol><li class="l2"><a href="#read-this-first">READ THIS FIRST</a></li><li class="l2"><a href="#1-what-the-two-scripts-do">1  WHAT THE TWO SCRIPTS DO</a></li><li class="l2"><a href="#2-the-words-you-need">2  THE WORDS YOU NEED</a></li><li class="l2"><a href="#3-before-you-start">3  BEFORE YOU START</a></li><li class="l2"><a href="#4-quick-start">4  QUICK START</a></li><li class="l2"><a href="#5-components">5  COMPONENTS</a></li><li class="l2"><a href="#6-openssl-ready-and-stripped">6  OPENSSL: &quot;READY&quot; AND &quot;STRIPPED&quot;</a></li><li class="l2"><a href="#7-openssl-on-linux-three-sources">7  OPENSSL ON LINUX: THREE SOURCES</a></li><li class="l2"><a href="#8-look-first-check-check">8  LOOK FIRST: -Check / --check</a></li><li class="l2"><a href="#9-unblock-and-unlock-how-the-pki-scripts-use-these-scripts">9  UNBLOCK AND UNLOCK; HOW THE PKI SCRIPTS USE THESE SCRIPTS</a></li><li class="l2"><a href="#10-which-one-do-i-need">10  WHICH ONE DO I NEED?</a></li><li class="l2"><a href="#11-recipes-copy-and-paste">11  RECIPES, COPY AND PASTE</a></li><li class="l2"><a href="#12-problems-and-answers">12  PROBLEMS AND ANSWERS</a></li><li class="l2"><a href="#13-limits-you-must-know">13  LIMITS YOU MUST KNOW</a></li><li class="l2"><a href="#14-all-options">14  ALL OPTIONS</a></li><li class="l2"><a href="#15-exit-codes">15  EXIT CODES</a></li><li class="l2"><a href="#16-platforms">16  PLATFORMS</a></li><li class="l2"><a href="#17-what-was-tested-what-was-not">17  WHAT WAS TESTED, WHAT WAS NOT</a></li><li class="l2"><a href="#18-other-documents">18  OTHER DOCUMENTS</a></li><li class="l3"><a href="#pkiprofiles-manual-txt-platform-check-glossary-txt-glossary">PkiProfiles-MANUAL.txt (platform check)   GLOSSARY.txt   GLOSSARY-ENGLISH.txt</a></li><li class="l2"><a href="#author-nicko-satria-utama-company-agantra-inovatif-ou-nextma">Author: Nicko Satria Utama  Company: Agantra Inovatif OU (NextMantra)  Email: nicko@nextmantra.com</a></li></ol></details>
+<div class="code"><pre> Agantra Inovatif Enterprise PKI - developer bootstrap     Version 8.0.0    2026-12-31
  Author : Nicko Satria Utama, Agantra Inovatif OU (NextMantra)  &lt;nicko@nextmantra.com&gt;
  Scripts: Install-DevEnvironment.ps1 (Windows)   linux/Install-DevEnvironment.sh (Linux)</pre></div>
 <h2 id="read-this-first">READ THIS FIRST<a class="anchor" href="#read-this-first" aria-label="Link to this section">#</a></h2>
@@ -199,7 +199,7 @@ mark{background:#ffe58a;color:#000;padding:0 2px;border-radius:3px}
     7  OpenSSL on Linux: three sources         16  Platforms
     8  Look first: -Check / --check            17  What was tested, what was not
     9  Unblock and unlock; how the PKI         18  Other documents
-       scripts use these scripts</pre></div>
+       scripts use these scripts                19  Crypto libraries and versions (8.0.0)</pre></div>
 <h2 id="1-what-the-two-scripts-do">1  WHAT THE TWO SCRIPTS DO<a class="anchor" href="#1-what-the-two-scripts-do" aria-label="Link to this section">#</a></h2>
 <p>They prepare a computer for development and for the PKI scripts. They install what is MISSING. Nothing that is present is replaced, downgraded or removed.</p>
 <div class="code"><pre>     Install-DevEnvironment.ps1   Windows, through winget. Windows PowerShell 5.1 or PowerShell 7.
@@ -242,13 +242,14 @@ mark{background:#ffe58a;color:#000;padding:0 2px;border-radius:3px}
  nginx             -                                  your nginx from your PPA (Ubuntu only)
  Git, Python       Git.Git,                           distribution packages (git; python3 + pip)
                    Python.PythonInstallManager
- Java (JDK)        Microsoft.OpenJDK.21 (+ JAVA_HOME,  openjdk-21-jdk-headless (else 17), RHEL /
+ Java (JDK)        Microsoft.OpenJDK.25, else .21 (+ JAVA_HOME,  openjdk-21-jdk-headless (else 17), RHEL /
                    bin folder on the machine Path)    SUSE java-21-openjdk-devel. keytool and
                                                       jarsigner for the code signing key stores
                                                       (GenerateCodeSigningCertificate -Format JKS)
  Go, NodeJS, PHP   GoLang.Go, OpenJS.NodeJS, PHP.PHP  golang / go, nodejs + npm, php-cli (SUSE:
                                                       php8-cli): best effort
- DotNet            Microsoft.DotNet.SDK.10 and .8     dotnet-sdk-10.0, else 9.0, else 8.0
+ DotNet            Microsoft.DotNet.SDK.11 and .10    dotnet-sdk-10.0, else 9.0, else 8.0 (the .sh twin
+                   (8.0.0; .8 is no longer installed)  is not changed in 8.0.0)
  PowerShell        Microsoft.PowerShell               the PowerShell GitHub release (checksum
                                                       verified) in /opt/microsoft/powershell, link
                                                       /usr/local/bin/pwsh
@@ -465,12 +466,28 @@ mark{background:#ffe58a;color:#000;padding:0 2px;border-radius:3px}
 <div class="code"><pre> <a href="VERSION-INFO.html">VERSION-INFO.txt</a>   (what -Version / --version prints)
  <a href="PrepareComputer-MANUAL.html">PrepareComputer-MANUAL.txt</a>   <a href="PkiTransport-MANUAL.html">PkiTransport-MANUAL.txt</a>   <a href="pki_setup-MANUAL.html">pki_setup-MANUAL.txt</a>   <a href="DevKit-MANUAL.html">DevKit-MANUAL.txt</a></pre></div>
 <h3 id="pkiprofiles-manual-txt-platform-check-glossary-txt-glossary">PkiProfiles-MANUAL.txt (platform check)   GLOSSARY.txt   GLOSSARY-ENGLISH.txt<a class="anchor" href="#pkiprofiles-manual-txt-platform-check-glossary-txt-glossary" aria-label="Link to this section">#</a></h3>
-<p>Author: Nicko Satria Utama  Company: Agantra Inovatif OU (NextMantra)  Email: nicko@nextmantra.com</p>
+<p>19  CRYPTO LIBRARIES AND VERSIONS (NEW IN 8.0.0, Install-DevEnvironment.ps1 only)</p>
+<div class="code"><pre> Versions as found on 2026-12-31 (check again before you rely on them):
+   .NET        .NET 11 SDK is installed next to .NET 10 (LTS). .NET 11 was released on 10 November
+               2026 (standard support, 2 years). .NET 8 and .NET 9 reached end of support on 10
+               November 2026: they are not installed any more; an existing one is never removed.
+   Node.js     OpenJS.NodeJS = the latest release. Node.js 26 is an LTS line since October 2026.
+   Java        Microsoft OpenJDK 25 (LTS). If the winget package cannot be installed, 21 is tried.
+   OpenSSL     4.1.1 (1 December 2026) is the newest; 4.0.1 stays the MINIMUM. A version below 4.1.1
+               passes, with one WARN row &quot;newer OpenSSL&quot;. Upgrade: winget upgrade FireDaemon.OpenSSL.
+   wolfSSL     NOT installed. It is a good second library (5.9 or newer, with wolfProvider) for
+               embedded and C projects that need ML-KEM, ML-DSA and a FIPS 140-3 module. The PKI
+               scripts do not use it. Build it per project (CMake, vcpkg).
+ The winget package names Microsoft.DotNet.SDK.11 and Microsoft.OpenJDK.25 follow the names of the
+ earlier versions. They were NOT run on Windows in this release: if winget does not know one, the
+ script logs a FAIL for that package and goes on with the next one.</pre></div>
+<h2 id="author-nicko-satria-utama-company-agantra-inovatif-ou-nextma">Author: Nicko Satria Utama  Company: Agantra Inovatif OU (NextMantra)  Email: nicko@nextmantra.com<a class="anchor" href="#author-nicko-satria-utama-company-agantra-inovatif-ou-nextma" aria-label="Link to this section">#</a></h2>
+
 <nav class="pn" aria-label="Previous and next document"><a class="pv" href="PrepareComputer-MANUAL.html"><small>&larr; Previous</small>Prepare a computer</a><a class="nx" href="linux-README.html"><small>Next &rarr;</small>Linux scripts</a></nav>
 <p class="crumb">Made from Install-DevEnvironment-MANUAL.txt by Build-HtmlDocs.ps1 7.9.13.</p>
 
 </div>
-<aside class="side" aria-label="On this page"><h2>On this page</h2><a href="#read-this-first">READ THIS FIRST</a><a href="#1-what-the-two-scripts-do">1  WHAT THE TWO SCRIPTS DO</a><a href="#2-the-words-you-need">2  THE WORDS YOU NEED</a><a href="#3-before-you-start">3  BEFORE YOU START</a><a href="#4-quick-start">4  QUICK START</a><a href="#5-components">5  COMPONENTS</a><a href="#6-openssl-ready-and-stripped">6  OPENSSL: &quot;READY&quot; AND &quot;STRIPPED&quot;</a><a href="#7-openssl-on-linux-three-sources">7  OPENSSL ON LINUX: THREE SOURCES</a><a href="#8-look-first-check-check">8  LOOK FIRST: -Check / --check</a><a href="#9-unblock-and-unlock-how-the-pki-scripts-use-these-scripts">9  UNBLOCK AND UNLOCK; HOW THE PKI SCRIPTS USE THESE SCRIPTS</a><a href="#10-which-one-do-i-need">10  WHICH ONE DO I NEED?</a><a href="#11-recipes-copy-and-paste">11  RECIPES, COPY AND PASTE</a><a href="#12-problems-and-answers">12  PROBLEMS AND ANSWERS</a><a href="#13-limits-you-must-know">13  LIMITS YOU MUST KNOW</a><a href="#14-all-options">14  ALL OPTIONS</a><a href="#15-exit-codes">15  EXIT CODES</a><a href="#16-platforms">16  PLATFORMS</a><a href="#17-what-was-tested-what-was-not">17  WHAT WAS TESTED, WHAT WAS NOT</a><a href="#18-other-documents">18  OTHER DOCUMENTS</a><a class="l3" href="#pkiprofiles-manual-txt-platform-check-glossary-txt-glossary">PkiProfiles-MANUAL.txt (platform check)   GLOSSARY.txt   GLOSSARY-ENGLISH.txt</a></aside>
+<aside class="side" aria-label="On this page"><h2>On this page</h2><a href="#read-this-first">READ THIS FIRST</a><a href="#1-what-the-two-scripts-do">1  WHAT THE TWO SCRIPTS DO</a><a href="#2-the-words-you-need">2  THE WORDS YOU NEED</a><a href="#3-before-you-start">3  BEFORE YOU START</a><a href="#4-quick-start">4  QUICK START</a><a href="#5-components">5  COMPONENTS</a><a href="#6-openssl-ready-and-stripped">6  OPENSSL: &quot;READY&quot; AND &quot;STRIPPED&quot;</a><a href="#7-openssl-on-linux-three-sources">7  OPENSSL ON LINUX: THREE SOURCES</a><a href="#8-look-first-check-check">8  LOOK FIRST: -Check / --check</a><a href="#9-unblock-and-unlock-how-the-pki-scripts-use-these-scripts">9  UNBLOCK AND UNLOCK; HOW THE PKI SCRIPTS USE THESE SCRIPTS</a><a href="#10-which-one-do-i-need">10  WHICH ONE DO I NEED?</a><a href="#11-recipes-copy-and-paste">11  RECIPES, COPY AND PASTE</a><a href="#12-problems-and-answers">12  PROBLEMS AND ANSWERS</a><a href="#13-limits-you-must-know">13  LIMITS YOU MUST KNOW</a><a href="#14-all-options">14  ALL OPTIONS</a><a href="#15-exit-codes">15  EXIT CODES</a><a href="#16-platforms">16  PLATFORMS</a><a href="#17-what-was-tested-what-was-not">17  WHAT WAS TESTED, WHAT WAS NOT</a><a href="#18-other-documents">18  OTHER DOCUMENTS</a><a class="l3" href="#pkiprofiles-manual-txt-platform-check-glossary-txt-glossary">PkiProfiles-MANUAL.txt (platform check)   GLOSSARY.txt   GLOSSARY-ENGLISH.txt</a><a href="#author-nicko-satria-utama-company-agantra-inovatif-ou-nextma">Author: Nicko Satria Utama  Company: Agantra Inovatif OU (NextMantra)  Email: nicko@nextmantra.com</a></aside>
 </main>
 <footer class="foot"><div class="in">
 <div><p>Copyright 2026 by <a href="https://nextmantra.com" target="_blank" rel="noopener noreferrer">Agantra Inovatif OÜ</a></p>
