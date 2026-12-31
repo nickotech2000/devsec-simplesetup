@@ -36,6 +36,9 @@
 .EXAMPLE
     .\GenerateLeafCertificate.ps1 -OV -Purpose EmailKem -EmailAddress ann@example.com -KemAlgorithm mlkem768
         (8.0.0) an ML-KEM certificate for S/MIME encryption, signed by the RSA issuer q1-ov. With -Quantum it is signed by ML-DSA.
+.EXAMPLE
+    .\GenerateLeafCertificate.ps1 -OV -Purpose EmailKem -EmailAddress ann@example.com -KemFallback RSA -Hybrid
+        (8.0.0) the ML-KEM certificate AND a classic RSA S/MIME twin. Without -Hybrid the RSA one is made only if ML-KEM fails.
 #>
 # No [CmdletBinding()]: it would reserve -EV and -OV (aliases of -ErrorVariable / -OutVariable), the names of the
 # levels. -Verbose is declared below instead.
@@ -75,6 +78,8 @@ param(
     [ValidateSet('P-256', 'P-384', 'P-521')][string]$Curve,
     [ValidatePattern('^(?i)ml-?dsa-?(44|65|87)$')][string]$PqcAlgorithm,
     [ValidatePattern('^(?i)ml-?kem-?(512|768|1024)$')][string]$KemAlgorithm,
+    [ValidateSet('RSA', 'ECDSA')][string]$KemFallback,     # 8.0.0: a classic RSA / ECDSA twin when ML-KEM cannot be made
+    [switch]$Hybrid,                                       # with -KemFallback: ALWAYS make both (ML-KEM and the classic twin)
     [string]$Hash,
 
     # ---- validity and policies ----
@@ -419,25 +424,52 @@ CHOOSE PURPOSES
                             1.3.6.1.4.1.99999.1.2 your own purpose, a dotted number (custom EKU)
                           Both document purposes in one certificate:
                           -Purpose DocumentSigning,DocumentSigningAdobe
-                          ML-KEM purposes (8.0.0), ONE per run, never mixed with other purposes:
-                            EmailKem   S/MIME / CMS encryption (EKU emailProtection; needs -EmailAddress)
-                            TlsKem     TLS KEM authentication, EXPERIMENTAL (EKU serverAuth + clientAuth;
-                                       needs -DnsName or -IpAddress)
-                            KemAny     any use: data encryption, key wrapping (no EKU; give -CommonName)
+                          ML-KEM purposes: EmailKem, TlsKem, KemAny (see ML-KEM CERTIFICATES).
 
-ML-KEM CERTIFICATES   (8.0.0; FIPS 203, RFC 9935)
-  An ML-KEM key ENCAPSULATES a secret; it does not sign. The certificate is signed by the issuer of
-  the quadrant you choose, so it is RSA-signed in Q1, ECDSA-signed in Q2 and ML-DSA-signed in Q3, Q4:
-      .\GenerateLeafCertificate.ps1 -OV -Purpose EmailKem -EmailAddress ann@example.com
-      .\GenerateLeafCertificate.ps1 -OV -Quantum -FIPS -Purpose KemAny -CommonName "Key wrap 1" -KemAlgorithm mlkem1024
-  -KemAlgorithm mlkem512|mlkem768|mlkem1024   Default mlkem768 (also: -KeyType MLKEM).
-  * Key usage is keyEncipherment only (critical), as RFC 9935 requires. Never digitalSignature.
-  * Not part of the default set: they are made with -Purpose only. No -KeyBits, -Curve, -PqcAlgorithm.
-  * The certificate goes into the database of its issuer: revocation, CRL and OCSP work as usual.
-  * Windows, Office and Outlook cannot import or use an ML-KEM key. TLS KEM authentication is not a
-    standard yet (the ordinary X25519MLKEM768 TLS key exchange needs NO certificate). Use these with
-    OpenSSL 3.5+ / 4.x, Bouncy Castle, wolfSSL or the .NET ML-KEM classes. kem-guidance.txt in the
-    folder shows how to encapsulate and decapsulate.
+ML-KEM CERTIFICATES   (new in 8.0.0)
+  WHAT   A post-quantum certificate for ENCRYPTION (key encapsulation, FIPS 203). It can NOT sign.
+         It is signed by the CA of the quadrant you choose, as every other leaf:
+             -Classic            RSA issuer (Q1)        -Classic -FIPS    ECDSA issuer (Q2)
+             -Quantum            ML-DSA issuer (Q3)     -Quantum -FIPS    ML-DSA issuer (Q4)
+  PICK ONE PURPOSE (one per run, never mixed with signing purposes; made with -Purpose only)
+         EmailKem   S/MIME and CMS encryption.       Needs -EmailAddress.
+         TlsKem     TLS KEM login. EXPERIMENTAL.     Needs a name or -AddDevelopmentSAN.
+         KemAny     data encryption, key wrapping.   No extended key usage. Give -CommonName.
+  OPTIONS
+         -KemAlgorithm mlkem512|mlkem768|mlkem1024   Default mlkem768.
+         -KemFallback RSA|ECDSA   If ML-KEM cannot be made, make the classic RSA or ECDSA
+                                  certificate of the same purpose instead (WARN). Not KemAny.
+         -Hybrid                  With -KemFallback: make BOTH every time (two folders).
+         For the classic fallback certificate: -KeyType ECDSA -Curve P-384  or  -KeyType RSA -KeyBits 3072
+         (-KeyType RSA|ECDSA means -KemFallback). -Hash applies to the signatures.
+         Not allowed with a KEM purpose: -KeyType MLDSA, -PqcAlgorithm.
+         The signature digest comes from the issuer (RSA sha256, ECDSA sha384, ML-DSA none).
+  EXAMPLES
+      ML-KEM only, S/MIME:
+        .\GenerateLeafCertificate.ps1 -OV -Purpose EmailKem -EmailAddress ann@example.com
+      ML-KEM from the ECDSA issuer (Q2), for development:
+        .\GenerateLeafCertificate.ps1 -OV -Classic -FIPS -Purpose TlsKem -AddDevelopmentSAN -CommonName "My Dev"
+      ML-KEM-1024 from the ML-DSA issuer (Q3):
+        .\GenerateLeafCertificate.ps1 -OV -Quantum -Purpose KemAny -CommonName "Key wrap 1" -KemAlgorithm mlkem1024
+      ML-KEM, and a classic RSA certificate only if ML-KEM fails:
+        .\GenerateLeafCertificate.ps1 -OV -Purpose EmailKem -EmailAddress ann@example.com -KemFallback RSA
+      Development, ML-KEM + an ECDSA P-384 twin that browsers, HttpClient, Kestrel and nginx can use:
+        .\GenerateLeafCertificate.ps1 -OV -Classic -FIPS -Purpose TlsKem -AddDevelopmentSAN -CommonName "My Dev" -KeyType ECDSA -Curve P-384 -Hash sha384 -Hybrid
+      Both, a PAIR (ML-KEM + RSA):
+        .\GenerateLeafCertificate.ps1 -OV -Purpose EmailKem -EmailAddress ann@example.com -KemFallback RSA -Hybrid
+  GOOD TO KNOW
+      * "Hybrid" = two separate certificates (ML-KEM + RSA or ECDSA) for the same person or server.
+        OpenSSL has no standard single certificate with two keys. Give a sender both: one without
+        ML-KEM uses the classic one. In a -Quantum run the classic twin is signed by the classic
+        issuer of the same FIPS choice (Q3 -> Q1, Q4 -> Q2): an ML-DSA issuer signs ML-DSA only.
+      * Key usage is keyEncipherment only (critical), as RFC 9935 requires. Never digitalSignature.
+      * The certificate is entered in its issuer's database: revocation, CRL and OCSP work as usual.
+      * The folder of an ML-KEM certificate ends in -kem (or -kem-email, -kem-server-client) and has
+        kem-guidance.txt (how to encapsulate and decapsulate) instead of tls-guidance.txt.
+      * Windows, Office and Outlook cannot import or use an ML-KEM key; browsers, Schannel, nginx
+        and Kestrel do not accept an ML-KEM server certificate. TLS KEM login is not a standard yet; the
+        usual TLS key exchange X25519MLKEM768 needs NO certificate. Use these certificates with
+        OpenSSL 3.5+ / 4.x, Bouncy Castle, wolfSSL, .NET 10+ or Java 24+ code.
 
 LEVEL AND QUADRANT   (defaults: -EV, -Classic, no -FIPS)
   -DV | -OV | -EV         Domain / Organization / Extended validation. Picks the intermediate CA.
@@ -465,7 +497,8 @@ SUBJECT   (DV: CN.  OV: company and address.  EV: OV plus business fields.)
       -Country / -State / -Locality change C, ST, L. The name may have 64 characters at most.
 
 KEYS, HASHES AND VALIDITY   (weak values are REJECTED, not corrected)
-  -KeyType RSA|ECDSA|MLDSA|MLKEM  Default: Q1 RSA, Q2 ECDSA, Q3 and Q4 MLDSA. MLKEM = a key-encapsulation key (see ML-KEM below).
+  -KeyType RSA|ECDSA|MLDSA|MLKEM  Default: Q1 RSA, Q2 ECDSA, Q3 and Q4 MLDSA.
+                               MLKEM = key encapsulation (see ML-KEM CERTIFICATES).
   -KeyBits 2048|3072|4096|8192 Default 2048.
   -Curve P-256|P-384|P-521     Default P-256.
   -PqcAlgorithm mldsa44|65|87  Default mldsa65.
@@ -553,7 +586,7 @@ RECIPES
   .\GenerateLeafCertificate.ps1 -OV -DnsName lab.example.com -NoRevocationInfo
 
 LIMITS
-  * ML-KEM leaves cannot sign anything. The CSR signing script cannot take an ML-KEM key (a KEM key cannot sign a request).
+  * ML-KEM leaves cannot sign anything. The CSR signing script cannot take an ML-KEM key.
   * ML-DSA leaves (-Quantum): Windows Schannel, Java 25 and browsers do not accept them for HTTPS.
   * Private PKI: wildcard and internal names work here. A public CA would refuse some.
   * EV leaves are capped at 397 days. -AddDevelopmentSAN leaves are not EV-conformant.
@@ -648,15 +681,29 @@ try {
     $kemNames = @('EmailKem', 'TlsKem', 'KemAny')
     $kemAsked = @(@($Purpose) | Where-Object { $_ -in $kemNames })
     $isKem = ($kemAsked.Count -gt 0) -or ($KeyType -eq 'MLKEM')
+    $twinBits = 0; $twinCurve = $null
     if ($isKem) {
         if (-not $Purpose) { throw 'An ML-KEM certificate needs a purpose: -Purpose EmailKem (S/MIME encryption), TlsKem (TLS KEM, experimental) or KemAny (no extended key usage).' }
         if ($kemAsked.Count -ne @($Purpose).Count) { throw 'ML-KEM purposes (EmailKem, TlsKem, KemAny) cannot be mixed with other purposes: a KEM key cannot sign. Make a separate certificate for each.' }
         if (@($Purpose).Count -gt 1) { throw 'Give ONE ML-KEM purpose per run (EmailKem, TlsKem or KemAny): their extended key usage differs.' }
-        if ($KeyType -and $KeyType -ne 'MLKEM') { throw "An ML-KEM purpose needs an ML-KEM key: -KeyType $KeyType is not allowed (leave -KeyType out or use MLKEM)." }
-        if ($KeyBits -or $Curve -or $PqcAlgorithm) { throw 'An ML-KEM key is chosen with -KemAlgorithm mlkem512|mlkem768|mlkem1024 only; -KeyBits, -Curve and -PqcAlgorithm do not apply.' }
+        # -KeyType RSA|ECDSA, -KeyBits and -Curve describe the CLASSIC twin (-KemFallback); the ML-KEM key is chosen with -KemAlgorithm only.
+        if ($KeyType -in 'RSA', 'ECDSA') {
+            if ($KemFallback -and $KemFallback -ne $KeyType) { throw "-KeyType $KeyType and -KemFallback $KemFallback disagree: give one of them, or the same value." }
+            $KemFallback = $KeyType
+            Write-PkiLog "-KeyType $KeyType with an ML-KEM purpose: $KeyType is the classic fallback certificate (-KemFallback $KeyType). Add -Hybrid to make both every time." 'INFO'
+        }
+        elseif ($KeyType -and $KeyType -ne 'MLKEM') { throw "An ML-KEM purpose needs an ML-KEM key: -KeyType $KeyType is not allowed (use RSA or ECDSA for the classic fallback, or leave -KeyType out)." }
+        if ($PqcAlgorithm) { throw 'An ML-KEM key is chosen with -KemAlgorithm mlkem512|mlkem768|mlkem1024 only; -PqcAlgorithm does not apply.' }
+        if (($KeyBits -or $Curve) -and -not $KemFallback) { throw '-KeyBits and -Curve belong to the classic fallback certificate: add -KemFallback RSA (-KeyBits) or -KemFallback ECDSA (-Curve). An ML-KEM key is chosen with -KemAlgorithm.' }
+        if ($Curve -and $KemFallback -ne 'ECDSA') { throw '-Curve is for -KemFallback ECDSA.' }
+        if ($KeyBits -and $KemFallback -ne 'RSA') { throw '-KeyBits is for -KemFallback RSA.' }
+        $twinBits = $KeyBits; $twinCurve = $Curve
         if ($Hash) { Write-Host '[INFO] -Hash sets the signature digest of the issuing CA type where it applies; an ML-DSA issuer ignores it.' }
     }
     elseif ($KemAlgorithm) { throw '-KemAlgorithm is only for the ML-KEM purposes (EmailKem, TlsKem, KemAny).' }
+    if (($KemFallback -or $Hybrid) -and -not $isKem) { throw '-KemFallback and -Hybrid are only for the ML-KEM purposes (EmailKem, TlsKem).' }
+    if ($Hybrid -and -not $KemFallback) { throw '-Hybrid needs -KemFallback RSA or ECDSA: it says which classic certificate is made next to the ML-KEM one.' }
+    if ($KemFallback -and (@($Purpose) -contains 'KemAny')) { throw '-KemFallback / -Hybrid cannot be used with KemAny: a classic RSA or ECDSA certificate with no purpose is not a replacement. Use EmailKem or TlsKem.' }
     if ($Purpose -and ($AllPurposes -or $ExcludePurpose)) { throw '-Purpose makes ONE certificate with exactly those purposes; it cannot be combined with -AllPurposes or -ExcludePurpose (the set).' }
     $level = if ($DV) { 'DV' } elseif ($OV) { 'OV' } else { 'EV' }
     $track = if ($Quantum) { 'Quantum' } else { 'Classic' }
@@ -710,7 +757,16 @@ try {
         Write-Host 'NOT READY: see above (run Install-DevEnvironment.ps1 as suggested).' -ForegroundColor Red
         exit 1
     }
-    [void](Assert-PkiLeafOpenSslReady -NeedFips ([bool]$FIPS) -NeedPqc ([bool]$Quantum) -NeedKem $isKem)
+    $kemAvailable = $true
+    if ($isKem -and $KemFallback) {
+        try { [void](Assert-PkiLeafOpenSslReady -NeedFips ([bool]$FIPS) -NeedPqc ([bool]$Quantum) -NeedKem $true) }
+        catch {
+            $kemAvailable = $false
+            Write-PkiLog "ML-KEM is NOT available on this OpenSSL: only the classic $KemFallback certificate will be made (-KemFallback). $(($_.Exception.Message -split "`r?`n")[0])" 'WARN'
+            [void](Assert-PkiLeafOpenSslReady -NeedFips ([bool]$FIPS) -NeedPqc ([bool]$Quantum) -NeedKem $false)
+        }
+    }
+    else { [void](Assert-PkiLeafOpenSslReady -NeedFips ([bool]$FIPS) -NeedPqc ([bool]$Quantum) -NeedKem $isKem) }
 
     # ---------------- the existing PKI ----------------
     $m = Import-PkiExisting -SkipProviders
@@ -723,7 +779,7 @@ try {
 
     $base = @{
         Level = $level; Quadrant = $quadrant; DnsName = $DnsName; IpAddress = $IpAddress; EmailAddress = $EmailAddress
-        CommonName = $CommonName; KeyType = $KeyType; KeyBits = $KeyBits; Curve = $Curve
+        CommonName = $CommonName; KeyType = $(if ($isKem) { $null } else { $KeyType }); KeyBits = $(if ($isKem) { 0 } else { $KeyBits }); Curve = $(if ($isKem) { $null } else { $Curve })
         PqcAlgorithm = $PqcAlgorithm; KemAlgorithm = $KemAlgorithm; Kem = $isKem; Hash = $Hash; Days = $Days; Policy = $Policy; Format = $Format
         AddDevelopmentSan = [bool]$AddDevelopmentSAN; CodeSigningCompany = $CodeSigningCompany
         NoCrl = [bool]($NoCrl -or $NoRevocationInfo); NoOcsp = [bool]($NoOcsp -or $NoRevocationInfo)
@@ -758,23 +814,53 @@ try {
     }
     else {
         # ---------------- ONE certificate with the given purposes ----------------
-        $one = $base.Clone(); $one.Eku = @(Resolve-PkiPurposeEku -Purpose $Purpose); $one.Kem = $isKem
-        $spec = New-PkiLeafSpec -Options $one
-        $folder = New-PkiUniqueFolder -Root $leafRoot -Name $spec.Folder -SuffixTemplate $spec.UniqueSuffix
-        $script:LeafFolderCreated = $folder.Path
-        $spec.OutDir = $folder.Path
-        if ($folder.Renamed) { Write-PkiLog "The folder '$($spec.Folder)' exists already: a NEW folder was created: $($folder.Name)" 'WARN' }
-        $r = New-PkiLeafCertificate -Spec $spec
-        $validation = Test-PkiLeafResult -Spec $spec -R $r
-        Write-PkiLog 'Validation passed: chain, key, purpose, policies and every file.' 'OK'
-        foreach ($oid in $validation.UnsupportedPolicies) {
-            Write-PkiLog "Policy $oid is in the leaf but the issuing CA does not carry it: a policy-processing client will not see it asserted by the chain." 'WARN'
+        # 8.0.0: for an ML-KEM purpose, -KemFallback RSA|ECDSA adds a classic twin when ML-KEM cannot be made, and -Hybrid makes both.
+        $issueOne = {
+            param([hashtable]$Opts)
+            $spec = New-PkiLeafSpec -Options $Opts
+            $folder = New-PkiUniqueFolder -Root $leafRoot -Name $spec.Folder -SuffixTemplate $spec.UniqueSuffix
+            $script:LeafFolderCreated = $folder.Path
+            $spec.OutDir = $folder.Path
+            if ($folder.Renamed) { Write-PkiLog "The folder '$($spec.Folder)' exists already: a NEW folder was created: $($folder.Name)" 'WARN' }
+            $r = New-PkiLeafCertificate -Spec $spec
+            $validation = Test-PkiLeafResult -Spec $spec -R $r
+            Write-PkiLog 'Validation passed: chain, key, purpose, policies and every file.' 'OK'
+            foreach ($oid in $validation.UnsupportedPolicies) {
+                Write-PkiLog "Policy $oid is in the leaf but the issuing CA does not carry it: a policy-processing client will not see it asserted by the chain." 'WARN'
+            }
+            if (-not $NoGuidance) { [void](Write-PkiLeafGuidance -Spec $spec -R $r) }
+            $r.Files = @(@(Get-ChildItem -LiteralPath $r.Dir -File | Where-Object { $_.Name -notlike '*.tmp.*' } | ForEach-Object { $_.Name }) + @('leaf-info.json') | Sort-Object -Unique)
+            $script:LeafFolderCreated = $null
+            return @{ Spec = $spec; Result = $r; Relative = $folder.Name; Folder = $folder }
         }
-        if (-not $NoGuidance) { [void](Write-PkiLeafGuidance -Spec $spec -R $r) }
-        $r.Files = @(@(Get-ChildItem -LiteralPath $r.Dir -File | Where-Object { $_.Name -notlike '*.tmp.*' } | ForEach-Object { $_.Name }) + @('leaf-info.json') | Sort-Object -Unique)
-        $setFolder = $folder; $setName = ''
-        [void]$items.Add(@{ Spec = $spec; Result = $r; Relative = $folder.Name })
-        $script:LeafFolderCreated = $null
+        $one = $base.Clone(); $one.Eku = @(Resolve-PkiPurposeEku -Purpose $Purpose); $one.Kem = $isKem
+        $made = [System.Collections.Generic.List[hashtable]]::new()
+        $makeKem = (-not $isKem) -or $kemAvailable      # an ordinary (non-KEM) certificate is always made here
+        if ($makeKem) {
+            try { $res1 = @(& $issueOne $one); [void]$made.Add($res1[-1]) }
+            catch {
+                if (-not $KemFallback) { throw }
+                Write-PkiLog "The ML-KEM certificate could not be made: $(($_.Exception.Message -split "`r?`n")[0])  -KemFallback: the classic $KemFallback certificate is made instead." 'WARN'
+                if ($script:LeafFolderCreated -and (Test-Path -LiteralPath $script:LeafFolderCreated)) { Remove-Item -LiteralPath $script:LeafFolderCreated -Recurse -Force -ErrorAction SilentlyContinue }
+                $script:LeafFolderCreated = $null
+                $makeKem = $false
+            }
+        }
+        if ($isKem -and $KemFallback -and ($Hybrid -or -not $makeKem)) {
+            # the classic twin: RSA or ECDSA, the same purpose as an ordinary certificate (EmailKem = S/MIME, TlsKem = TLS server + client).
+            # A Quantum issuer signs ML-DSA leaves only: the twin is signed by the CLASSIC issuer of the same level and FIPS choice (Q3 -> Q1, Q4 -> Q2).
+            $twin = $base.Clone(); $twin.Eku = @(Resolve-PkiPurposeEku -Purpose $Purpose); $twin.Kem = $false
+            $twin.KeyType = $KemFallback; $twin.KemAlgorithm = $null; $twin.KeyBits = $twinBits; $twin.Curve = $twinCurve
+            if ($Quantum) {
+                $twin.Quadrant = $(if ($FIPS) { 2 } else { 1 })
+                if ($c.Quadrants -notcontains $twin.Quadrant) { throw "-KemFallback: the classic issuer of Quadrant $($twin.Quadrant) is not in this PKI, so the classic twin of a Quantum certificate cannot be made." }
+                Write-PkiLog "The classic $KemFallback twin is signed by the classic issuer of Quadrant $($twin.Quadrant) (a Quantum issuer signs ML-DSA leaves only)." 'WARN'
+            }
+            $res2 = @(& $issueOne $twin); [void]$made.Add($res2[-1])
+        }
+        foreach ($m in $made) { [void]$items.Add(@{ Spec = $m.Spec; Result = $m.Result; Relative = $m.Relative }) }
+        $setFolder = $made[0].Folder; $setName = ''
+        if ($made.Count -gt 1) { Write-PkiLog "HYBRID: $($made.Count) certificates for the same purpose: $(($made | ForEach-Object { $_.Result.Actual.Algorithm }) -join ' + ')." 'OK' }
     }
 
     # ---------------- index, per-leaf info, set info ----------------
@@ -793,7 +879,7 @@ try {
     }
 
     # ---------------- UNBLOCK + UNLOCK what was written ----------------
-    [void](Unblock-PkiTree -Path @($setFolder.Path)); [void](Unlock-PkiTree -Path @($setFolder.Path))
+    [void](Unblock-PkiTree -Path @(@($items | ForEach-Object { Join-Path $leafRoot $_.Relative }) + @($setFolder.Path) | Select-Object -Unique)); [void](Unlock-PkiTree -Path @(@($items | ForEach-Object { Join-Path $leafRoot $_.Relative }) + @($setFolder.Path) | Select-Object -Unique))
 
     # ---------------- Windows: leaf PFX into My ----------------
     if ($InstallPfx) {
@@ -828,7 +914,10 @@ try {
     Write-Host '      (<name> = the certificate name of that folder: the key <name>.key and the public key <name>.pub are in EVERY purpose folder)'
     Write-Host ''
     Write-PkiLog "$($items.Count) certificate(s) ready in $($setFolder.Path)" 'OK'
-    if (-not $NoGuidance) { Write-PkiLog 'convert-formats.ps1 (every format) in each folder; tls-guidance.txt for ServerAuth / ClientAuth.' 'INFO' }
+    if (-not $NoGuidance) {
+        if (@($items | Where-Object { $_.Spec.Family -eq 'kem' }).Count -gt 0) { Write-PkiLog 'ML-KEM folder: kem-guidance.txt (what it is for, how to use it). A classic twin folder has convert-formats.ps1 and tls-guidance.txt.' 'INFO' }
+        else { Write-PkiLog 'convert-formats.ps1 (every format) in each folder; tls-guidance.txt for ServerAuth / ClientAuth.' 'INFO' }
+    }
     exit 0
 }
 catch {

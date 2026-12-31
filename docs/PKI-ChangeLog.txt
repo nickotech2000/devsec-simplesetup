@@ -30,6 +30,8 @@
       ECDSA key; openssl x509 -req -force_pubkey puts in the ML-KEM public key; the CA signs; index.txt, the serial
       file and issued\ are written like openssl ca does, so revocation, CRL and OCSP work. kem-guidance.txt replaces
       convert-formats.ps1 / tls-guidance.txt. OpenSSL readiness now probes ML-KEM (-Check).
+    * Hybrid / fallback: -KemFallback RSA|ECDSA makes the classic twin of EmailKem / TlsKem when ML-KEM fails; adding -Hybrid
+      makes both every time (two folders; a Quantum run signs the twin with the classic issuer Q3 -> Q1, Q4 -> Q2).
     * Library changed: scripts\01_Configuration.ps1 (version), 02_OpenSSL.ps1 (key family kem), 14_LeafGenerator.ps1,
       15_LeafGuidance.ps1. Help text, manual and HTML updated.
     * Install-DevEnvironment.ps1: .NET 11 SDK + .NET 10 LTS (.NET 8 dropped: end of support 2026-11-10);
@@ -37,8 +39,15 @@
       described, not installed.
     * Not done: the Linux twins (.sh) are unchanged; CSR signing does not take KEM keys; the other generators
       are unchanged. The edited scripts lost their Authenticode signature: sign again and refresh the hashes.
-    * Tested: the ML-KEM issue code on Linux with OpenSSL 3.5.4 and throw-away RSA / ECDSA / ML-DSA CAs. NOT
-      tested: Windows, OpenSSL 4, the full script run, any S/MIME or TLS client.
+    * -KeyType RSA|ECDSA, -KeyBits and -Curve with a KEM purpose describe the classic twin (-KemFallback), e.g. an ECDSA P-384
+      twin next to the ML-KEM certificate (tested in a real run, Q1 issuer).
+    * The folder of an ML-KEM certificate ends in -kem (-kem-email, -kem-server-client): it does not collide with its
+      classic twin. The help and manual section 19 were rewritten as one block (what, purposes, options, recipes).
+    * Tested (Linux, OpenSSL 3.5.4, a copy of the suite with only the OpenSSL 4 check relaxed, a PKI of Q1 + Q3 built by
+      pki_setup.ps1): real runs of GenerateLeafCertificate.ps1 for EmailKem, TlsKem + -AddDevelopmentSAN, KemAny,
+      -Hybrid (RSA, and ECDSA from a Quantum run), -KemFallback with an OpenSSL that refuses ML-KEM, the refusals, and
+      the ordinary set / single certificates (found and fixed: a single non-KEM certificate made nothing). NOT tested:
+      Q2 and Q4 (no FIPS module), OpenSSL 4, Windows, any S/MIME or TLS client.
 
   7.10.4  2026-12-14  REVISION (revision +1)
     * New: GenerateDocumentSigningCertificate.ps1. One leaf certificate, delivered as a PFX, to sign PDF files

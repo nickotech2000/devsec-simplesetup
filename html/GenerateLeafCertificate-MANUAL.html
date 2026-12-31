@@ -485,6 +485,7 @@ mark{background:#ffe58a;color:#000;padding:0 2px;border-radius:3px}
  ---------------------  --------------------------------------------------------------------
  Level and quadrant     -DV -OV -EV  -Classic -Quantum -FIPS
  Purposes               -AllPurposes -ExcludePurpose -Purpose (also EmailKem TlsKem KemAny)
+                        -KemFallback -Hybrid (ML-KEM and its RSA / ECDSA twin)
  Names                  -DnsName -IpAddress -EmailAddress -CommonName -AddDevelopmentSAN
  Keys                   -KeyType (RSA ECDSA MLDSA MLKEM) -KeyBits -Curve -PqcAlgorithm
                         -KemAlgorithm -Hash -Days
@@ -509,42 +510,66 @@ mark{background:#ffe58a;color:#000;padding:0 2px;border-radius:3px}
    * -Help runs; the manual and the help fit 100 columns.</pre></div>
 <p>NOT tested: * -InstallPfx and everything that touches the Windows certificate stores. * Windows part of the unblock (Unblock-File). * The server settings of tls-guidance.txt in your nginx, Apache or Kestrel versions. * Windows Server 2022 and Windows 11 behaviour. Only simulated with test switches. * RHEL-family and SUSE shells for the .sh twin.</p>
 <h2 id="19-ml-kem-certificates-new-in-8-0-0">19  ML-KEM CERTIFICATES (NEW IN 8.0.0)<a class="anchor" href="#19-ml-kem-certificates-new-in-8-0-0" aria-label="Link to this section">#</a></h2>
-<p>WHAT IT IS.  ML-KEM (FIPS 203) is a post-quantum key ENCAPSULATION method. A sender uses the public key in the certificate to wrap a secret; only the owner of the private key can open it. An ML-KEM key cannot sign. So an ML-KEM certificate is for ENCRYPTION, never for signing. The certificate itself is still SIGNED by a CA, and that CA can be any of the four quadrants:</p>
-<div class="code"><pre>     Q1  Classic          issuer key RSA      ML-KEM leaf signed with sha256WithRSA
-     Q2  Classic FIPS     issuer key ECDSA    ML-KEM leaf signed with ecdsa-with-SHA384
-     Q3  Quantum          issuer key ML-DSA   ML-KEM leaf signed with ML-DSA
-     Q4  Quantum FIPS     issuer key ML-DSA   ML-KEM leaf signed with ML-DSA (FIPS provider)</pre></div>
-<div class="code"><pre> THREE PURPOSES (use -Purpose; ONE per run; never mixed with other purposes; never in the default set)
-   EmailKem   S/MIME and CMS encryption (RFC 9936, KEMRecipientInfo). EKU emailProtection.
-              Needs -EmailAddress.
-   TlsKem     TLS with KEM authentication. EXPERIMENTAL: it is not standardised. EKU serverAuth +
-              clientAuth. Needs -DnsName or -IpAddress. Not the same as the TLS key exchange
-              X25519MLKEM768: that one needs NO certificate and is switched on in the TLS library.
-   KemAny     Any other use: data encryption, key wrapping, secrets inside your own programs. No
-              extended key usage at all. Give -CommonName (or a name option).</pre></div>
-<div class="code"><pre> OPTIONS
-   -KemAlgorithm mlkem512 | mlkem768 | mlkem1024     Default mlkem768. 512 is the lowest level.
-   -KeyType MLKEM                                    Optional; a KEM purpose already means it.
-   -KeyBits, -Curve and -PqcAlgorithm are refused with a KEM purpose. A signing purpose
-   (CodeSigning, TimeStamping, OcspSigning, DocumentSigning*) is refused.</pre></div>
-<div class="code cmd"><button type="button" class="copy" title="Copy"><span class="fa fa-copy" aria-hidden="true"></span><span class="tx">Copy</span></button><pre> EXAMPLES
-   .\GenerateLeafCertificate.ps1 -OV -Purpose EmailKem -EmailAddress ann@example.com
-   .\GenerateLeafCertificate.ps1 -OV -FIPS -Purpose EmailKem -EmailAddress ann@example.com
-   .\GenerateLeafCertificate.ps1 -OV -Quantum -FIPS -Purpose KemAny -CommonName &quot;Key wrap 1&quot; -KemAlgorithm mlkem1024</pre></div>
-<div class="code"><pre> RULES THE SCRIPT ENFORCES
-   * Key usage is keyEncipherment only, critical (RFC 9935). Never digitalSignature.
-   * The validation after issue checks the key algorithm, the key usage and (KemAny) no EKU.
-   * The certificate is recorded in the database of its issuer (index.txt, serial, issued\), so
-     revocation, the CRL and OCSP treat it like every other leaf.
-   * No convert-formats.ps1 and no tls-guidance.txt for a KEM certificate; the folder holds
-     kem-guidance.txt (what it is for, how to encapsulate and decapsulate with openssl pkeyutl).</pre></div>
-<p>HOW IT IS ISSUED (why it is different).  &quot;openssl ca&quot; checks the signature of the request with the key in the request. A KEM key cannot sign a request, so the script signs the request with a throw-away ECDSA P-256 key (deleted at once), takes the ML-KEM public key with &quot;openssl x509 -req -force_pubkey&quot;, signs with the CA key, and writes the index.txt line and the next serial itself in the format of &quot;openssl ca&quot;. OpenSSL 3.5 or newer is needed for ML-KEM; this PKI needs 4.x.</p>
-<div class="code"><pre> WHAT DOES NOT WORK YET
+<p>19.1  WHAT IT IS ML-KEM (FIPS 203) is a post-quantum method to ENCRYPT, not to sign. A sender uses the public key in the certificate to wrap a secret; only the owner of the private key can open it. An ML-KEM key can never sign. The certificate itself IS signed, by the CA of the quadrant you choose:</p>
+<div class="code"><pre>     Command               Quadrant   Issuer key   The ML-KEM certificate is signed with
+     -Classic              Q1         RSA          sha256WithRSA
+     -Classic -FIPS        Q2         ECDSA        ecdsa-with-SHA384
+     -Quantum              Q3         ML-DSA       ML-DSA (no digest)
+     -Quantum -FIPS        Q4         ML-DSA       ML-DSA (FIPS provider)</pre></div>
+<div class="code"><pre> 19.2  PICK ONE PURPOSE   (use -Purpose; one per run; never with signing purposes; not in the default set)
+     EmailKem   S/MIME and CMS encryption (RFC 9936).       Needs -EmailAddress.
+     TlsKem     TLS KEM login. EXPERIMENTAL, no standard.   Needs -DnsName, -IpAddress or -AddDevelopmentSAN.
+     KemAny     Data encryption, key wrapping, your own     No extended key usage.
+                programs.                                   Give -CommonName (else the organization is the CN).</pre></div>
+<div class="code"><pre> 19.3  OPTIONS
+     -KemAlgorithm mlkem512 | mlkem768 | mlkem1024   Default mlkem768. 1024 for long-lived secrets.
+     -KemFallback RSA | ECDSA   If ML-KEM cannot be made (OpenSSL without ML-KEM, or the key or issue
+                                step fails): make the classic RSA or ECDSA certificate of the same
+                                purpose instead, with a WARN. EmailKem -&gt; S/MIME certificate, TlsKem
+                                -&gt; TLS server + client certificate. Not for KemAny.
+     -Hybrid                    With -KemFallback: make BOTH every time, in two folders.
+     The classic twin is described with the usual options (they apply to the twin ONLY):
+        -KeyType ECDSA -Curve P-384      or      -KeyType RSA -KeyBits 3072
+     -KeyType RSA|ECDSA with a KEM purpose means -KemFallback (add -Hybrid to make both every time).
+     -Hash sets the signature digest. Refused with a KEM purpose: -KeyType MLDSA, -PqcAlgorithm, and any
+     signing purpose. (-KeyType MLKEM is allowed and means the same as a KEM purpose.)</pre></div>
+<div class="code"><pre> 19.4  RECIPES
+   ML-KEM only (S/MIME):
+     .\GenerateLeafCertificate.ps1 -OV -Purpose EmailKem -EmailAddress ann@example.com
+   ML-KEM from the ECDSA issuer, for development (TLS purpose, with the development SAN):
+     .\GenerateLeafCertificate.ps1 -OV -Classic -FIPS -Purpose TlsKem -AddDevelopmentSAN -CommonName &quot;My Dev&quot;
+   ML-KEM-1024 from the ML-DSA issuer:
+     .\GenerateLeafCertificate.ps1 -OV -Quantum -Purpose KemAny -CommonName &quot;Key wrap 1&quot; -KemAlgorithm mlkem1024
+   ML-KEM, and RSA only if ML-KEM fails:
+     .\GenerateLeafCertificate.ps1 -OV -Purpose EmailKem -EmailAddress ann@example.com -KemFallback RSA
+   Development: ML-KEM + an ECDSA P-384 twin that browsers, HttpClient, Kestrel and nginx can use:
+     .\\GenerateLeafCertificate.ps1 -OV -Classic -FIPS -Purpose TlsKem -AddDevelopmentSAN -CommonName &quot;My Dev&quot; `
+       -KeyType ECDSA -Curve P-384 -Hash sha384 -Hybrid
+     Use the ECDSA folder in nginx / Kestrel. The ML-KEM folder is for your own test code.
+   Both, a pair (ML-KEM + RSA, or + ECDSA):
+     .\GenerateLeafCertificate.ps1 -OV -Purpose EmailKem -EmailAddress ann@example.com -KemFallback RSA -Hybrid</pre></div>
+<div class="code"><pre> 19.5  &quot;HYBRID&quot; MEANS A PAIR
+ OpenSSL has no standard certificate that holds two keys. -Hybrid makes TWO certificates for the same
+ person or server: the ML-KEM one and a classic one. Give a sender both; a sender without ML-KEM
+ uses the classic one. In a -Quantum run the classic twin is signed by the classic issuer of the same
+ FIPS choice (Q3 -&gt; Q1, Q4 -&gt; Q2), because an ML-DSA issuer signs ML-DSA leaves only. The script
+ says so with a WARN.</pre></div>
+<div class="code"><pre> 19.6  WHAT YOU GET
+   * Folder name ends in -kem (KemAny), -kem-email or -kem-server-client. The classic twin has the
+     usual folder name. Files: .key .crt .cer .pfx .pem .der .p7b and the others of section 6.
+   * kem-guidance.txt instead of convert-formats.ps1 and tls-guidance.txt: what the certificate is
+     for, and how to encapsulate and decapsulate with openssl pkeyutl.
+   * Key usage keyEncipherment only, critical (RFC 9935). Never digitalSignature.
+   * The certificate is entered in the database of its issuer: revocation, CRL and OCSP work as usual.
+   * The script checks the key algorithm, the key usage and (KemAny) the absence of an EKU.</pre></div>
+<p>19.7  HOW IT IS ISSUED (why it differs) &quot;openssl ca&quot; checks the signature of the request with the key in the request. A KEM key cannot sign a request. So the script signs the request with a throw-away ECDSA P-256 key (deleted at once), puts in the ML-KEM public key with &quot;openssl x509 -req -force_pubkey&quot;, signs with the CA key, and writes the index.txt line, the next serial and issued\ itself in the format of &quot;openssl ca&quot;.</p>
+<div class="code"><pre> 19.8  WHAT DOES NOT WORK YET
    * Windows (certlm.msc, CryptoAPI), Office and Outlook cannot import or use an ML-KEM key.
-   * Browsers, Schannel, nginx and Kestrel do not accept an ML-KEM server certificate.
+   * Browsers, Schannel, nginx and Kestrel do not accept an ML-KEM server certificate. The usual TLS
+     key exchange X25519MLKEM768 needs NO certificate and is switched on in the TLS library.
    * The CSR signing script cannot take an ML-KEM key. The Linux twin (.sh) has no ML-KEM.
-   Use it with OpenSSL 3.5+, Bouncy Castle, wolfSSL or the ML-KEM classes of .NET 10 / 11 and Java 24+.</pre></div>
-<p>TESTED (8.0.0): OpenSSL 3.5.4 on Linux with throw-away RSA, ECDSA and ML-DSA CAs: the issue code of this script, the index.txt line, the serial, the certificate text, openssl verify -purpose smimeencrypt, revocation and CRL, PFX export, and an encapsulate / decapsulate round trip. NOT tested: the whole script on Windows or on OpenSSL 4, and any S/MIME client.</p>
+   Use the certificates with OpenSSL 3.5+ / 4.x, Bouncy Castle, wolfSSL, .NET 10+ or Java 24+ code.</pre></div>
+<p>19.9  TESTED (8.0.0, Linux, OpenSSL 3.5.4, a copy of the suite with only the OpenSSL 4 check relaxed) Real runs of GenerateLeafCertificate.ps1 on a PKI built by pki_setup.ps1 (Q1 and Q3): EmailKem (RSA issuer), TlsKem with -AddDevelopmentSAN and mlkem1024 (ML-DSA issuer), KemAny, -Hybrid with RSA (Q1) and with ECDSA (Q3 run, twin from Q1), -KemFallback with an OpenSSL that refuses ML-KEM, the refusals (wrong -KeyType, -Curve, mixed purposes, -Hybrid alone, KemAny with fallback, missing -EmailAddress), and the ordinary default set and single certificates (no regression). NOT tested: Q2 and Q4 (no FIPS module here), OpenSSL 4, Windows, S/MIME or TLS clients.</p>
 <nav class="pn" aria-label="Previous and next document"><a class="pv" href="PkiProfiles-MANUAL.html"><small>&larr; Previous</small>Profiles: PKI for another company</a><a class="nx" href="GenerateDatabaseCertificate-MANUAL.html"><small>Next &rarr;</small>Database certificates</a></nav>
 <p class="crumb">Made from GenerateLeafCertificate-MANUAL.txt by Build-HtmlDocs.ps1 7.9.13.</p>
 

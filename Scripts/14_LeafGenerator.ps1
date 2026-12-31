@@ -591,6 +591,7 @@ function New-PkiLeafSpec {
         Purpose = $purposeAbbr; PurposeName = $purposeLong; Date = $now.ToString('yyyyMMdd'); Time = $now.ToString('HHmmss')
     }
     $names = Get-PkiLeafNames -Tokens $tokens
+    if ($kem -and $names.Folder -notmatch 'kem') { $names.Folder = "$($names.Folder)-$purposeAbbr" }     # ML-KEM: the folder says so (and does not collide with its classic twin)
     $setMode = ($Options.ContainsKey('SetMode') -and [bool]$Options['SetMode'])
     $stem = if ($Options.ContainsKey('StemOverride') -and $Options['StemOverride']) { [string]$Options['StemOverride'] } elseif ($setMode) { $names.PurposeStem } else { $names.Stem }
 
